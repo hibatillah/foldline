@@ -39,6 +39,7 @@ mod row_motion;
 mod screen_mode;
 mod settings_reload;
 mod snooze;
+mod transient_controls;
 mod unit_presences;
 mod units;
 

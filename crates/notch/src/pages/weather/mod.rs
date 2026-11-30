@@ -5,7 +5,6 @@ mod draw;
 mod fetch;
 mod forecast;
 mod input;
-mod link;
 mod message;
 mod picture;
 mod refresh;
@@ -61,6 +60,8 @@ pub struct WeatherPage {
     is_service_error: bool,
     /// The pill reads "Week" and the cells show the days; otherwise it reads "Today" and they show the hours.
     shows_days: bool,
+    /// The cell the user last clicked, drawn highlighted; visual only, never saved and cleared when the cells change.
+    selected_cell: Option<usize>,
     /// The pill or the hour or day cell under the pointer.
     hover: HoverTarget<WeatherTarget>,
     /// The content width of the message on show, so the page hugs it; `None` while the forecast shows.
@@ -82,6 +83,7 @@ impl WeatherPage {
             is_offline: false,
             is_service_error: false,
             shows_days: false,
+            selected_cell: None,
             hover: HoverTarget::default(),
             message_width: None,
             rain_alert: true,
@@ -206,6 +208,7 @@ impl Page for WeatherPage {
         self.read_settings(context);
         if self.location != previous {
             self.forecast = None;
+            self.selected_cell = None;
             if matches!(self.hover.get(), Some(WeatherTarget::Cell(_))) {
                 self.hover.clear();
             }

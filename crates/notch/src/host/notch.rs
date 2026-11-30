@@ -38,6 +38,7 @@ use presences::ShownPresences;
 use resting_row::RestingRow;
 use row_motion::RowMotion;
 use snooze::SnoozeState;
+use transient_pointer::TransientPointer;
 
 mod animation;
 mod badge_pointer;
@@ -62,6 +63,7 @@ mod row_motion;
 mod settings_reload;
 mod snooze;
 mod timers;
+mod transient_pointer;
 mod units;
 
 #[cfg(test)]
@@ -70,7 +72,7 @@ mod tests;
 pub(super) const WINDOW_WIDTH: f32 = 1200.0;
 /// Room for the tallest page (`page::MAX_CONTENT_HEIGHT`), its header, the drag growth and the shadow.
 pub(super) const WINDOW_HEIGHT: f32 = 340.0;
-const RESTING_BOTTOM_PADDING: f32 = 3.0;
+pub(super) const RESTING_BOTTOM_PADDING: f32 = 3.0;
 const RESTING_PILL_HEIGHT: f32 = RESTING_HEIGHT + RESTING_BOTTOM_PADDING;
 const SHADOW_LAYERS: usize = 10;
 const SHADOW_STEP: f32 = 2.0;
@@ -158,6 +160,7 @@ pub(super) struct Notch {
     pause: PauseState,
     snooze: SnoozeState,
     badge_pointer: BadgePointer,
+    transient_pointer: TransientPointer,
     frame_timer: FrameTimer,
     keyboard: KeyboardState,
     page_hotkeys: PageHotkeys,
@@ -240,6 +243,7 @@ impl Notch {
             pause: PauseState::default(),
             snooze: SnoozeState::default(),
             badge_pointer: BadgePointer::default(),
+            transient_pointer: TransientPointer::default(),
             frame_timer: FrameTimer::new(ticks_per_second, display::frame_interval_milliseconds()),
             keyboard: KeyboardState::default(),
             page_hotkeys: PageHotkeys::default(),

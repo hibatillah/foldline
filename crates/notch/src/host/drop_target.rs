@@ -6,7 +6,7 @@ use std::{
     path::PathBuf,
     sync::{
         Mutex,
-        atomic::{AtomicIsize, Ordering},
+        atomic::{AtomicBool, AtomicIsize, Ordering},
     },
 };
 
@@ -33,6 +33,9 @@ use windows::{
 
 use crate::log;
 
+mod spot;
+use spot::{OverlaySpot, OverlayState, overlay_spot};
+
 pub(super) const WM_DRAG_ENTERED: u32 = WM_APP + 10;
 pub(super) const WM_DRAG_LEFT: u32 = WM_APP + 11;
 pub(super) const WM_DRAG_DROPPED: u32 = WM_APP + 12;
@@ -44,11 +47,14 @@ const MESSAGE_RESTING_AREA: u32 = WM_APP + 21;
 const MESSAGE_SUPPRESSED: u32 = WM_APP + 22;
 const MESSAGE_RESET_INTERACTION: u32 = WM_APP + 23;
 const MESSAGE_PLACEMENT: u32 = WM_APP + 24;
+const MESSAGE_CONTROL_SHOWN: u32 = WM_APP + 25;
 
 const DRAG_WIDTH: f32 = 720.0;
 const DRAG_HEIGHT: f32 = 230.0;
 
 static TARGET_WINDOW: AtomicIsize = AtomicIsize::new(0);
+/// What the notch last told the overlay about a pointer control, so it posts only a change.
+static IS_CONTROL_SHOWN_TOLD: AtomicBool = AtomicBool::new(false);
 static RESTING_AREA: Mutex<Option<RECT>> = Mutex::new(None);
 static DROPPED_PATHS: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 
@@ -71,6 +77,7 @@ thread_local! {
     static IS_DRAGGING: Cell<bool> = const { Cell::new(false) };
     static IS_NOTCH_OPEN: Cell<bool> = const { Cell::new(false) };
     static IS_SUPPRESSED: Cell<bool> = const { Cell::new(false) };
+    static IS_CONTROL_SHOWN: Cell<bool> = const { Cell::new(false) };
 }
 
 pub(super) fn start(notch_window: HWND, scale: f32, center_x: i32, top: i32) {
@@ -91,6 +98,14 @@ pub(super) fn set_open(is_open: bool) {
 
 pub(super) fn set_suppressed(is_suppressed: bool) {
     post(MESSAGE_SUPPRESSED, WPARAM(usize::from(is_suppressed)));
+}
+
+/// A collapsed transient that takes the pointer (the level bar) shows; the overlay steps aside so presses reach it.
+pub(super) fn set_control_shown(is_shown: bool) {
+    if TARGET_WINDOW.load(Ordering::Relaxed) != 0 && IS_CONTROL_SHOWN_TOLD.swap(is_shown, Ordering::Relaxed) != is_shown
+    {
+        post(MESSAGE_CONTROL_SHOWN, WPARAM(usize::from(is_shown)));
+    }
 }
 
 pub(super) fn reset_interaction() {
@@ -154,6 +169,8 @@ fn run(placement: Placement) -> Result<()> {
         lpfnWndProc: Some(window_procedure),
         hInstance: instance.into(),
         lpszClassName: w!("NotchDropTarget"),
+        // A class without a cursor keeps whatever shape the pointer last had, a busy one included.
+        hCursor: unsafe { LoadCursorW(None, IDC_ARROW) }?,
         ..Default::default()
     };
     unsafe { RegisterClassExW(&class) };
@@ -190,20 +207,24 @@ fn run(placement: Placement) -> Result<()> {
 
 fn arrange(window: HWND) {
     let Some(placement) = PLACEMENT.get() else { return };
-    let area = if IS_SUPPRESSED.get() {
-        None
-    } else if IS_DRAGGING.get() {
-        let width = (DRAG_WIDTH * placement.scale) as i32;
-        Some(RECT {
-            left: placement.center_x - width / 2,
-            top: placement.top,
-            right: placement.center_x + width / 2,
-            bottom: placement.top + (DRAG_HEIGHT * placement.scale) as i32,
-        })
-    } else if IS_NOTCH_OPEN.get() {
-        None
-    } else {
-        RESTING_AREA.lock().ok().and_then(|area| *area)
+    let state = OverlayState {
+        is_suppressed: IS_SUPPRESSED.get(),
+        is_dragging: IS_DRAGGING.get(),
+        is_notch_open: IS_NOTCH_OPEN.get(),
+        is_control_shown: IS_CONTROL_SHOWN.get(),
+    };
+    let area = match overlay_spot(state) {
+        OverlaySpot::Hidden => None,
+        OverlaySpot::DragArea => {
+            let width = (DRAG_WIDTH * placement.scale) as i32;
+            Some(RECT {
+                left: placement.center_x - width / 2,
+                top: placement.top,
+                right: placement.center_x + width / 2,
+                bottom: placement.top + (DRAG_HEIGHT * placement.scale) as i32,
+            })
+        }
+        OverlaySpot::RestingArea => RESTING_AREA.lock().ok().and_then(|area| *area),
     };
     match area {
         Some(area) => {
@@ -247,6 +268,11 @@ extern "system" fn window_procedure(window: HWND, message: u32, wparam: WPARAM, 
         }
         MESSAGE_SUPPRESSED => {
             IS_SUPPRESSED.set(wparam.0 != 0);
+            arrange(window);
+            LRESULT(0)
+        }
+        MESSAGE_CONTROL_SHOWN => {
+            IS_CONTROL_SHOWN.set(wparam.0 != 0);
             arrange(window);
             LRESULT(0)
         }

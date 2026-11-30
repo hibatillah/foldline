@@ -25,7 +25,11 @@ pub(super) fn total_width(widths: impl IntoIterator<Item = f32>) -> f32 {
 }
 
 /// The left edge of each transient from the first one's, lazily so a paint allocates nothing.
-pub(super) fn offsets(widths: impl IntoIterator<Item = f32>) -> impl Iterator<Item = f32> {
+pub(super) fn offsets<W>(widths: W) -> impl Iterator<Item = f32> + Clone
+where
+    W: IntoIterator<Item = f32>,
+    W::IntoIter: Clone,
+{
     widths.into_iter().scan(0.0, |left, width| {
         let start = *left;
         *left += width + DIVIDER_WIDTH;

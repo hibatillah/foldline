@@ -1,9 +1,11 @@
 mod paths;
 #[cfg(test)]
 mod tests;
+mod volume;
 mod weather;
 
 use self::paths::Paint;
+pub use self::volume::volume_icon;
 use crate::gfx::{Canvas, Color, ImageData, Mask, Point};
 
 const GRID: f32 = 24.0;
@@ -18,8 +20,6 @@ pub enum Icon {
     Play,
     Pause,
     Next,
-    Speaker,
-    SpeakerMuted,
     Sun,
     Bolt,
     Battery,
@@ -55,6 +55,14 @@ pub enum Icon {
     CloudFog,
     /// Lucide "moon"; `MoonStar` is "moon-star".
     Moon,
+    /// Lucide "volume": the speaker alone.
+    Volume,
+    /// Lucide "volume-1".
+    VolumeLow,
+    /// Lucide "volume-2".
+    VolumeHigh,
+    /// Lucide "volume-x".
+    VolumeMuted,
 }
 
 impl Icon {

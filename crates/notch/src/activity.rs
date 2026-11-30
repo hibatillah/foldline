@@ -98,8 +98,15 @@ pub trait Activity {
 
     fn on_open_changed(&mut self, _is_open: bool, _context: &mut Context) {}
 
-    /// Pointer input over this activity's banner while the notch is collapsed; `area` is what `draw` got.
-    /// `PointerEvent::Left` means the pointer left the banner.
+    /// Whether the transient this activity shows right now is a control (a level bar to drag): the pointer over it does
+    /// not open the notch, and its hover, press and drag arrive in `on_pointer`. Asked on every pointer event.
+    fn takes_pointer(&self) -> bool {
+        false
+    }
+
+    /// Pointer input over this activity's banner, or over its transient while `takes_pointer` says so, while the notch
+    /// is collapsed; `area` is what `draw` got. A press on a transient captures the pointer, so `Moved` and `Released`
+    /// keep arriving outside `area` until `Released` or `CaptureLost` ends the drag. `Left` means the pointer left.
     fn on_pointer(&mut self, _event: PointerEvent, _area: Rect, _context: &mut Context) {}
 
     /// Typing, delivered only while this activity holds the keyboard (`Context::take_keyboard`).

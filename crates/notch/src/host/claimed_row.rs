@@ -1,6 +1,10 @@
 //! The collapsed pill while a page claims it: the page's content, the group and the dot column; sizes in DIP.
 
-use super::pill_row::{ITEM_GAP, PILL_EDGE, Run};
+use super::{
+    notch::RESTING_BOTTOM_PADDING,
+    pill_row::{ITEM_GAP, PILL_EDGE, Run},
+};
+use crate::page::RESTING_HEIGHT;
 
 /// Between the line and the group, and between the artwork and the line unless the page asks for its own gap.
 pub(super) const CONTENT_GAP: f32 = 24.0;
@@ -54,9 +58,10 @@ impl ClaimedRow {
         if self.shows_dots() { ITEM_GAP + self.dots_width } else { 0.0 }
     }
 
-    /// Distance of the page's content from the pill's left edge.
+    /// Distance of the page's content from the pill's left edge. A square lead centered in the row sits as far from
+    /// the left edge as from the pill's bottom edge.
     pub fn left_inset(&self) -> f32 {
-        if self.has_lead() { PILL_EDGE } else { 0.0 }
+        if self.has_lead() { (RESTING_HEIGHT - self.lead_width) / 2.0 + RESTING_BOTTOM_PADDING } else { 0.0 }
     }
 
     /// What the page leaves free between its lead and its line.
@@ -94,12 +99,21 @@ mod tests {
     #[test]
     fn the_lyric_pill_reads_edge_artwork_24_line_24_group_8_dots_edge() {
         let claimed = ClaimedRow::new(20.0, DOTS, &[16.0, 12.0]);
-        assert_eq!(claimed.left_inset(), PILL_EDGE);
+        let left = claimed.left_inset();
         assert_eq!(claimed.lead_gap(), CONTENT_GAP);
         let group = 16.0 + ITEM_GAP + 12.0;
         assert_eq!(claimed.right_inset(), PILL_EDGE + DOTS + ITEM_GAP + group + CONTENT_GAP);
         let width = claimed.pill_width(200.0);
-        assert_eq!(width, 12.0 + 20.0 + 24.0 + 200.0 + 24.0 + group + 8.0 + DOTS + 12.0);
+        assert_eq!(width, left + 20.0 + 24.0 + 200.0 + 24.0 + group + 8.0 + DOTS + 12.0);
+    }
+
+    #[test]
+    fn the_artwork_sits_as_far_from_the_left_edge_as_from_the_bottom_edge() {
+        let artwork = 20.0;
+        let claimed = ClaimedRow::new(artwork, DOTS, &[16.0]);
+        let artwork_bottom = RESTING_HEIGHT / 2.0 + artwork / 2.0;
+        let bottom_gap = RESTING_HEIGHT + RESTING_BOTTOM_PADDING - artwork_bottom;
+        assert_eq!(claimed.left_inset(), bottom_gap);
     }
 
     #[test]
@@ -122,7 +136,7 @@ mod tests {
         let claimed = ClaimedRow::new(20.0, 0.0, &[16.0]);
         assert_eq!(claimed.dots_left(300.0), None);
         assert_eq!(claimed.lead_gap(), CONTENT_GAP);
-        assert_eq!(claimed.pill_width(200.0), 12.0 + 20.0 + 24.0 + 200.0 + 24.0 + 16.0 + 12.0);
+        assert_eq!(claimed.pill_width(200.0), claimed.left_inset() + 20.0 + 24.0 + 200.0 + 24.0 + 16.0 + 12.0);
         let width = claimed.pill_width(200.0);
         assert_eq!(claimed.group_lefts(width)[0] + 16.0, width - PILL_EDGE);
     }

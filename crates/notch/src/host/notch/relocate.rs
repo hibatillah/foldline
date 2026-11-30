@@ -142,6 +142,7 @@ impl Notch {
             return false;
         }
         // Hover and badge areas are device rects of the old scale; the next pointer move finds them again.
+        self.leave_transient();
         self.route_pointer(PointerEvent::CaptureLost);
         let ratio = target.scale / self.scale;
         let (origin_x, origin_y) = self.region_origin.get();

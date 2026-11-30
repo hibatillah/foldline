@@ -1,7 +1,7 @@
 use super::{CLOSE_TIMER_ID, EXPAND_TIMER_ID, HOVER_WATCH_TIMER_ID, Notch, REVEAL_TIMER_ID};
 use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
 
-use crate::{log, page::PointerEvent};
+use crate::{gfx::Point, log, page::PointerEvent};
 
 /// Whether the notch is open, and the pointer facts that decide it.
 #[derive(Default)]
@@ -11,6 +11,9 @@ pub(super) struct OpenState {
     pub(super) is_dragging_files: bool,
     /// The user pinned the notch open; the pointer leaving no longer closes it (`pin.rs`).
     pub(super) is_pinned: bool,
+    /// The cursor at the last move over the pill, in surface space; a move that leaves it in place came from a resize
+    /// or a window appearing under a resting pointer, so it neither opens nor closes the notch.
+    pub(super) last_move: Option<Point>,
 }
 
 const HOVER_WATCH_INTERVAL_MILLISECONDS: u32 = 120;
@@ -25,6 +28,7 @@ impl Notch {
     }
 
     pub(super) fn pointer_left(&mut self) {
+        self.open.last_move = None;
         if self.open.is_close_pending {
             return;
         }

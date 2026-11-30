@@ -188,6 +188,8 @@ impl Notch {
             self.open_on_page(index);
         }
         let layout_changed = self.refresh_layout();
+        self.leave_transient_if_gone();
+        crate::host::drop_target::set_control_shown(self.shows_pointer_control());
         self.sync_page_hotkeys();
         if requests.animate {
             self.start_animation();

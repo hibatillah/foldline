@@ -1,6 +1,6 @@
-//! The hour and day cells as buttons: which cell is under the pointer and the forecast each one opens.
+//! The hour and day cells as buttons: which cell is under the pointer, and which one a click marks as selected.
 
-use super::{WeatherPage, draw::COLUMNS, link};
+use super::{WeatherPage, WeatherTarget, draw::COLUMNS};
 use crate::{
     gfx::{Point, Rect},
     page::Frame,
@@ -15,19 +15,30 @@ impl WeatherPage {
     /// The cell under `point` that has something to show.
     pub(super) fn cell_at(&self, frame: &Frame, point: Point) -> Option<usize> {
         let column = column_at(frame.bounds, point)?;
-        self.cell_url(column).map(|_| column)
+        self.has_cell(column).then_some(column)
     }
 
-    /// Today: the hour by hour view. Week: the ten day view.
-    pub(super) fn cell_url(&self, column: usize) -> Option<String> {
-        let (forecast, location) = (self.forecast.as_ref()?, self.location.as_ref()?);
-        let (latitude, longitude) = (location.latitude, location.longitude);
+    /// Today: an hour of the forecast. Week: a day of it.
+    fn has_cell(&self, column: usize) -> bool {
+        let Some(forecast) = self.forecast.as_ref() else { return false };
         if self.shows_days {
-            forecast.days.get(column)?;
-            Some(link::tenday_url(latitude, longitude))
+            forecast.days.get(column).is_some()
         } else {
-            forecast.hours.get(forecast.first_hour_index(self.now()) + column)?;
-            Some(link::hourly_url(latitude, longitude))
+            forecast.hours.get(forecast.first_hour_index(self.now()) + column).is_some()
+        }
+    }
+
+    /// Marks `column` as the selected cell; false when it already was, so nothing needs repainting.
+    pub(super) fn select_cell(&mut self, column: usize) -> bool {
+        self.selected_cell.replace(column) != Some(column)
+    }
+
+    /// Today becomes Week and back; the cells change meaning, so the selection and the hover go.
+    pub(super) fn toggle_view(&mut self) {
+        self.shows_days = !self.shows_days;
+        self.selected_cell = None;
+        if matches!(self.hover.get(), Some(WeatherTarget::Cell(_))) {
+            self.hover.clear();
         }
     }
 }
@@ -56,18 +67,41 @@ mod tests {
     }
 
     #[test]
-    fn an_hour_opens_the_hour_by_hour_view_and_a_day_opens_the_ten_day_view() {
+    fn a_click_selects_the_cell_and_another_click_moves_the_selection() {
         let mut page = WeatherPage::sample(false);
-        assert_eq!(page.cell_url(0).unwrap(), "https://weather.com/weather/hourbyhour/l/0.517,101.442");
-        page.shows_days = true;
-        let last = page.forecast.as_ref().unwrap().days.len() - 1;
-        assert_eq!(page.cell_url(last).unwrap(), "https://weather.com/weather/tenday/l/0.517,101.442");
+        assert_eq!(page.selected_cell, None);
+        assert!(page.select_cell(2));
+        assert_eq!(page.selected_cell, Some(2));
+        assert!(page.select_cell(4));
+        assert_eq!(page.selected_cell, Some(4));
     }
 
     #[test]
-    fn a_cell_without_data_opens_nothing() {
+    fn a_click_on_the_selected_cell_keeps_it_selected_and_asks_for_no_repaint() {
+        let mut page = WeatherPage::sample(false);
+        page.select_cell(3);
+        assert!(!page.select_cell(3));
+        assert_eq!(page.selected_cell, Some(3));
+    }
+
+    #[test]
+    fn switching_between_today_and_week_clears_the_selection() {
+        let mut page = WeatherPage::sample(false);
+        page.select_cell(1);
+        page.toggle_view();
+        assert!(page.shows_days);
+        assert_eq!(page.selected_cell, None);
+        page.select_cell(1);
+        page.toggle_view();
+        assert!(!page.shows_days);
+        assert_eq!(page.selected_cell, None);
+    }
+
+    #[test]
+    fn a_cell_without_data_cannot_be_hit() {
         let page = WeatherPage::sample(false);
-        assert_eq!(page.cell_url(COLUMNS + 40), None);
-        assert_eq!(WeatherPage::new().cell_url(0), None);
+        assert!(page.has_cell(0));
+        assert!(!page.has_cell(COLUMNS + 40));
+        assert!(!WeatherPage::new().has_cell(0));
     }
 }

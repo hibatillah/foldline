@@ -19,9 +19,10 @@ pub use banner_buttons::{
     BANNER_BUTTON_HEIGHT, BANNER_BUTTONS_GAP_ABOVE, BANNER_BUTTONS_HEIGHT, BannerButton, BannerButtons, BannerLabels,
 };
 pub use hover::HoverTarget;
-pub use hud::{LEVEL_WIDTH, draw_level, draw_message, message_width};
+pub use hud::{LEVEL_WIDTH, draw_level, draw_message, level_at, message_width};
 pub use icon_button::IconButton;
 pub use icons::Icon;
+pub use icons::volume_icon;
 pub use input::{KeyInput, PointerEvent};
 pub use outline::draw_dashed_outline;
 pub use pill_button::PillButton;

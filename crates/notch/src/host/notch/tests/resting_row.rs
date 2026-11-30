@@ -210,7 +210,8 @@ fn the_lyric_pill_has_no_clock_no_battery_and_no_wave_and_grows_to_fit_its_group
     let widths: Vec<f32> = notch.resting_row.claimed_group.iter().map(|&(_, width)| width).collect();
     let group = widths.iter().sum::<f32>() + 2.0 * pill_row::ITEM_GAP;
     let lead_gap = claiming_lead_gap(&notch);
-    assert_eq!(notch.springs.resting_width.target, 12.0 + 20.0 + lead_gap + page_width + 24.0 + group + 12.0);
+    let left_inset = notch.resting_row.claim.left_inset();
+    assert_eq!(notch.springs.resting_width.target, left_inset + 20.0 + lead_gap + page_width + 24.0 + group + 12.0);
     assert_eq!(resting_inset(&notch, RowItem::Source(Source::Activity(2))), None, "the battery ring is not drawn");
     assert!(!notch.has_music_badge());
 }
@@ -242,7 +243,7 @@ fn a_dot_in_the_lyric_pill_sits_8_after_the_countdown() {
 fn a_dot_in_the_lyric_pill_leaves_the_line_where_the_page_asked_after_the_artwork() {
     let (notch, _) = lyric_rig(Some(DOT));
     assert_eq!(notch.resting_row.claim.lead_gap(), claiming_lead_gap(&notch));
-    assert_eq!(notch.resting_row.claim.left_inset(), pill_row::PILL_EDGE);
+    assert_eq!(notch.resting_row.claim.left_inset(), (RESTING_HEIGHT - 20.0) / 2.0 + RESTING_BOTTOM_PADDING);
 }
 
 #[test]
@@ -312,7 +313,7 @@ fn lead_rig(lead_gap: Option<f32>) -> Notch {
 #[test]
 fn a_page_can_ask_for_a_narrower_lead_gap() {
     let notch = lead_rig(Some(12.0));
-    let edges = 2.0 * pill_row::PILL_EDGE;
+    let edges = notch.resting_row.claim.left_inset() + pill_row::PILL_EDGE;
     assert_eq!(notch.springs.resting_width.target, edges + 20.0 + 12.0 + 200.0, "the pill reserves 12");
     assert_eq!(notch.springs.claim_lead_gap.position, 12.0, "Frame::lead_gap passes the same 12");
 }
@@ -320,7 +321,7 @@ fn a_page_can_ask_for_a_narrower_lead_gap() {
 #[test]
 fn a_page_that_asks_for_no_lead_gap_gets_the_hosts_24() {
     let notch = lead_rig(None);
-    let edges = 2.0 * pill_row::PILL_EDGE;
+    let edges = notch.resting_row.claim.left_inset() + pill_row::PILL_EDGE;
     assert_eq!(notch.springs.resting_width.target, edges + 20.0 + claimed_row::CONTENT_GAP + 200.0);
     assert_eq!(notch.springs.claim_lead_gap.position, claimed_row::CONTENT_GAP);
 }

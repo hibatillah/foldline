@@ -163,17 +163,39 @@ impl Notch {
         }
     }
 
-    pub(super) fn draw_transients(&self, canvas: &Canvas, frame: &Frame, opacity: f32) {
+    /// Each shown transient's owner and the rect it draws into, which is also where its pointer input is measured.
+    pub(super) fn transient_areas(&self, frame: &Frame) -> impl Iterator<Item = (Source, Rect)> + Clone + '_ {
         let scale = self.scale;
         let widths = || self.presences.transients.iter().map(|&(_, width)| width);
         let total = activity_layout::total_width(widths()) * scale;
         let first_left = frame.bounds.left + (frame.bounds.width() - total) / 2.0;
         let (top, bottom) = (frame.bounds.top, frame.bounds.top + RESTING_HEIGHT * scale);
-        for (position, (&(source, width), offset)) in
-            self.presences.transients.iter().zip(activity_layout::offsets(widths())).enumerate()
-        {
-            let left = first_left + offset * scale;
-            let area = Rect::new(left, top, left + width * scale, bottom);
+        self.presences.transients.iter().zip(activity_layout::offsets(widths())).map(
+            move |(&(source, width), offset)| {
+                let left = first_left + offset * scale;
+                (source, Rect::new(left, top, left + width * scale, bottom))
+            },
+        )
+    }
+
+    /// The shown transients whose activity takes the pointer (`Activity::takes_pointer`), as `(activity_index, area)`;
+    /// lazy, because it runs on every pointer move.
+    pub(super) fn transient_controls(&self, frame: &Frame) -> impl Iterator<Item = (usize, Rect)> + Clone + '_ {
+        let takes_input =
+            self.presences.banner.is_none() && self.springs.activity_blend.target != 0.0 && !self.is_hidden();
+        self.transient_areas(frame).filter(move |_| takes_input).filter_map(move |(source, area)| match source {
+            Source::Activity(index) => {
+                let slot = &self.activities[index];
+                (slot.is_showing() && slot.activity.takes_pointer()).then_some((index, area))
+            }
+            Source::Page(_) => None,
+        })
+    }
+
+    pub(super) fn draw_transients(&self, canvas: &Canvas, frame: &Frame, opacity: f32) {
+        let scale = self.scale;
+        for (position, (source, area)) in self.transient_areas(frame).enumerate() {
+            let (left, top, bottom) = (area.left, area.top, area.bottom);
             self.draw_source(source, canvas, area, opacity);
             if position > 0 {
                 let divider = Rect::new(left - DIVIDER_WIDTH * scale, top + 9.0 * scale, left, bottom - 9.0 * scale);

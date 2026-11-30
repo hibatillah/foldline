@@ -1,5 +1,9 @@
 //! Core Audio callbacks store volume changes and wake the UI thread without polling.
 
+mod header_indicator;
+#[cfg(test)]
+mod tests;
+
 use std::sync::{Arc, Mutex};
 
 use windows::{
@@ -16,12 +20,14 @@ use windows::{
     core::{PCWSTR, Result, implement},
 };
 
+use self::header_indicator::{HeaderIndicator, INDICATOR_MILLISECONDS, INDICATOR_TIMER};
+use super::level_drag::{LevelPointer, closes_open_notch};
 use crate::{
-    activity::{Activity, Flash, Presence},
+    activity::{Activity, FLASH_TIMER, Flash, Presence},
     gfx::{Canvas, Color, Point, Rect},
     log,
-    page::{Context, Notifier, TimerId},
-    ui::{self, Icon},
+    page::{Context, Notifier, PointerEvent, TimerId},
+    ui::{self, Icon, volume_icon},
 };
 
 const SHOW_MILLISECONDS: u32 = 1500;
@@ -96,8 +102,13 @@ pub struct VolumeActivity {
     listener: Option<Listener>,
     notifier: Option<Notifier>,
     volume: f32,
+    /// The level last sent to the endpoint, so a drag that stays on one value does not write it again.
+    last_written_level: Option<f32>,
     is_muted: bool,
     flash: Flash,
+    pointer: LevelPointer,
+    is_open: bool,
+    header_indicator: HeaderIndicator,
 }
 
 impl VolumeActivity {
@@ -107,8 +118,12 @@ impl VolumeActivity {
             listener: None,
             notifier: None,
             volume: 0.0,
+            last_written_level: None,
             is_muted: false,
             flash: Flash::default(),
+            pointer: LevelPointer::default(),
+            is_open: false,
+            header_indicator: HeaderIndicator::default(),
         }
     }
 
@@ -124,14 +139,63 @@ impl VolumeActivity {
         if let Some((endpoint, callback)) = listener.endpoint.take() {
             let _ = unsafe { endpoint.UnregisterControlChangeNotify(&callback) };
         }
+        self.last_written_level = None;
         let device = unsafe { listener.enumerator.GetDefaultAudioEndpoint(eRender, eMultimedia)? };
         let endpoint: IAudioEndpointVolume = unsafe { device.Activate(CLSCTX_ALL, None)? };
         // Changes are reported, but the state at the start is not.
         self.is_muted = unsafe { endpoint.GetMute() }.is_ok_and(|muted| muted.as_bool());
+        if let Ok(volume) = unsafe { endpoint.GetMasterVolumeLevelScalar() } {
+            self.volume = volume;
+        }
         let callback: IAudioEndpointVolumeCallback = VolumeCallback { shared: self.shared.clone(), notifier }.into();
         unsafe { endpoint.RegisterControlChangeNotify(&callback)? };
         listener.endpoint = Some((endpoint, callback));
         Ok(())
+    }
+
+    /// The header's mark: the muted cross while the output is muted, the level's icon for a second after a change.
+    fn header_icon(&self) -> Option<Icon> {
+        (self.is_muted || self.header_indicator.is_visible()).then(|| volume_icon(self.volume, self.is_muted))
+    }
+
+    /// Takes the level a drag reached, so the bar's icon and value follow the pointer before Core Audio reports back.
+    fn follow_drag(&mut self, level: f32) {
+        self.volume = level;
+        self.write_level(level);
+    }
+
+    /// Sets the exact level on the default output, and unmutes it when the level is above zero, like Windows' slider.
+    fn write_level(&mut self, level: f32) {
+        if self.last_written_level == Some(level) {
+            return;
+        }
+        let Some((endpoint, _)) = self.listener.as_ref().and_then(|listener| listener.endpoint.as_ref()) else {
+            return;
+        };
+        self.last_written_level = Some(level);
+        // A null event context: our own change is told apart by the pointer winning while the drag lasts.
+        if let Err(error) = unsafe { endpoint.SetMasterVolumeLevelScalar(level, std::ptr::null()) } {
+            log::debug(&format!("volume: could not set the level: {error}"));
+        }
+        if should_unmute(level, self.is_muted) {
+            if let Err(error) = unsafe { endpoint.SetMute(false, std::ptr::null()) } {
+                log::debug(&format!("volume: could not unmute: {error}"));
+            } else {
+                self.is_muted = false;
+            }
+        }
+    }
+
+    /// Takes a level Core Audio reported; `None` while the pointer drags (the pointer's value wins), otherwise
+    /// whether the level or the mute state differs from what was shown.
+    fn accept_reported(&mut self, volume: f32, is_muted: bool) -> Option<bool> {
+        if self.pointer.is_dragging() {
+            return None;
+        }
+        let changed = volume != self.volume || is_muted != self.is_muted;
+        (self.volume, self.is_muted) = (volume, is_muted);
+        self.last_written_level = None;
+        Some(changed)
     }
 
     fn listen(&mut self, notifier: Notifier) -> Result<()> {
@@ -155,8 +219,18 @@ impl Drop for VolumeActivity {
     }
 }
 
+fn draw_icon(canvas: &Canvas, area: Rect, opacity: f32, icon: Icon) {
+    let center = Point::new(area.center_x(), area.center_y());
+    icon.draw(canvas, center, icon.size(), Color::WHITE, opacity);
+}
+
 fn value_text(volume: f32) -> String {
     format!("{}", (volume * 100.0).round() as u32)
+}
+
+/// Dragging the level above zero on a muted output unmutes it.
+fn should_unmute(level: f32, is_muted: bool) -> bool {
+    is_muted && level > 0.0
 }
 
 impl Activity for VolumeActivity {
@@ -168,7 +242,7 @@ impl Activity for VolumeActivity {
         if self.flash.is_visible() {
             Some(Presence::Transient { width: ui::LEVEL_WIDTH })
         } else {
-            self.is_muted.then_some(Presence::Badge { width: Icon::SpeakerMuted.size() })
+            self.is_muted.then_some(Presence::Badge { width: Icon::VolumeMuted.size() })
         }
     }
 
@@ -181,22 +255,23 @@ impl Activity for VolumeActivity {
     }
 
     fn draw(&self, canvas: &Canvas, area: Rect, opacity: f32) {
-        if !self.flash.is_visible() {
-            self.draw_header_status(canvas, area, opacity);
-        } else {
+        if self.flash.is_visible() {
             // Like Windows' own flyout, muting swaps the icon and keeps the remembered level.
-            let icon = if self.is_muted { Icon::SpeakerMuted } else { Icon::Speaker };
+            let icon = volume_icon(self.volume, self.is_muted);
             ui::draw_level(canvas, area, opacity, icon, self.volume, &value_text(self.volume));
+        } else {
+            draw_icon(canvas, area, opacity, Icon::VolumeMuted);
         }
     }
 
     fn header_status_width(&self) -> Option<f32> {
-        self.is_muted.then_some(Icon::SpeakerMuted.size())
+        self.header_icon().map(Icon::size)
     }
 
     fn draw_header_status(&self, canvas: &Canvas, area: Rect, opacity: f32) {
-        let center = Point::new(area.center_x(), area.center_y());
-        Icon::SpeakerMuted.draw(canvas, center, Icon::SpeakerMuted.size(), Color::WHITE, opacity);
+        if let Some(icon) = self.header_icon() {
+            draw_icon(canvas, area, opacity, icon);
+        }
     }
 
     fn on_start(&mut self, context: &mut Context) {
@@ -205,8 +280,43 @@ impl Activity for VolumeActivity {
         }
     }
 
+    /// Only the level bar is a control; the muted badge is not.
+    fn takes_pointer(&self) -> bool {
+        self.flash.is_visible()
+    }
+
+    fn on_open_changed(&mut self, is_open: bool, context: &mut Context) {
+        self.is_open = is_open;
+        if !is_open && self.header_indicator.is_visible() {
+            self.header_indicator.hide();
+            context.kill_timer(INDICATOR_TIMER);
+            context.request_repaint();
+        }
+    }
+
+    fn on_pointer(&mut self, event: PointerEvent, area: Rect, context: &mut Context) {
+        let step = self.pointer.on_pointer(event, area);
+        if let Some(level) = step.level {
+            self.follow_drag(level);
+        }
+        if step.keeps_bar_visible {
+            self.flash.show(context, SHOW_MILLISECONDS);
+        }
+    }
+
     fn on_timer(&mut self, timer: TimerId, context: &mut Context) {
-        self.flash.on_timer(timer, context);
+        if timer == INDICATOR_TIMER {
+            self.header_indicator.hide();
+            context.kill_timer(INDICATOR_TIMER);
+            context.request_repaint();
+            return;
+        }
+        if timer == FLASH_TIMER && self.pointer.is_dragging() {
+            // A held, motionless drag keeps its bar.
+            self.flash.show(context, SHOW_MILLISECONDS);
+        } else {
+            self.flash.on_timer(timer, context);
+        }
     }
 
     fn on_notify(&mut self, context: &mut Context) {
@@ -217,59 +327,17 @@ impl Activity for VolumeActivity {
         if device_changed && let Err(error) = self.attach() {
             log::debug(&format!("volume: new default output not usable: {error}"));
         }
-        if let Some((volume, is_muted)) = level {
-            self.volume = volume;
-            self.is_muted = is_muted;
+        if let Some((volume, is_muted)) = level
+            && let Some(changed) = self.accept_reported(volume, is_muted)
+        {
             self.flash.show(context, SHOW_MILLISECONDS);
+            if changed && self.header_indicator.on_change(self.is_open) {
+                context.set_timer(INDICATOR_TIMER, INDICATOR_MILLISECONDS);
+                context.request_repaint();
+            }
+            if closes_open_notch(self.is_open, changed) {
+                context.request_close();
+            }
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_volume_is_shown_as_a_percentage() {
-        assert_eq!(value_text(0.42), "42");
-        assert_eq!(value_text(1.0), "100");
-        assert_eq!(value_text(0.0), "0");
-    }
-
-    #[test]
-    fn a_muted_output_stays_as_an_icon_badge_after_its_level_message_ends() {
-        let mut activity = VolumeActivity::new();
-        assert_eq!(activity.presence(), None);
-        activity.is_muted = true;
-        assert_eq!(activity.presence(), Some(Presence::Badge { width: Icon::SpeakerMuted.size() }));
-        activity.flash = Flash::visible();
-        assert_eq!(activity.presence(), Some(Presence::Transient { width: ui::LEVEL_WIDTH }));
-    }
-
-    #[test]
-    fn muting_and_a_volume_change_show_the_same_level_message() {
-        let mut activity = VolumeActivity::new();
-        activity.flash = Flash::visible();
-        let unmuted = activity.presence();
-        activity.is_muted = true;
-        assert_eq!(activity.presence(), unmuted);
-    }
-
-    #[test]
-    fn volume_overrides_the_hiding_words() {
-        assert!(VolumeActivity::new().is_priority());
-    }
-
-    #[test]
-    fn an_unmuted_output_shows_only_its_level_message() {
-        let mut activity = VolumeActivity::new();
-        activity.flash = Flash::visible();
-        assert_eq!(activity.presence(), Some(Presence::Transient { width: ui::LEVEL_WIDTH }));
-    }
-
-    #[test]
-    fn muted_ranks_after_the_wave_and_caps_lock() {
-        assert_eq!(VolumeActivity::new().header_status_rank(), 2);
-        assert_eq!(VolumeActivity::new().header_status_page(), None);
     }
 }

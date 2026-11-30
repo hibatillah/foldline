@@ -8,6 +8,7 @@ mod caps_lock;
 mod clipboard;
 mod device_battery;
 mod downloads;
+mod level_drag;
 mod microphone;
 pub mod notifications;
 mod privacy;
@@ -78,7 +79,7 @@ mod tests {
     }
 
     /// Modules that hold code two activities share and are not activities themselves (not in `all()`).
-    const SHARED_HELPERS: &[&str] = &["privacy"];
+    const SHARED_HELPERS: &[&str] = &["privacy", "level_drag"];
 
     #[test]
     fn an_activity_imports_no_other_activity() {

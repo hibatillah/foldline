@@ -188,6 +188,7 @@ impl Notch {
     /// A pinned notch stays open; only the pointer and drag state are cleared.
     pub fn reset_session_interaction(&mut self) {
         self.open.is_dragging_files = false;
+        self.open.last_move = None;
         if !self.open.is_pinned {
             self.set_open(false);
             self.hiding.is_revealed = false;
@@ -197,6 +198,7 @@ impl Notch {
         for timer_key in [REVEAL_TIMER_ID, EXPAND_TIMER_ID, HOVER_WATCH_TIMER_ID] {
             let _ = unsafe { KillTimer(Some(self.window), timer_key) };
         }
+        self.leave_transient();
         self.route_pointer(PointerEvent::CaptureLost);
         if !self.open.is_pinned {
             self.springs.expansion.jump_to(0.0);
@@ -223,6 +225,7 @@ impl Notch {
         // A screenshot overlay closes a pinned notch but keeps the pin, so it opens again when the overlay ends.
         if is_suppressed {
             self.set_open(false);
+            self.leave_transient();
             let _ = unsafe { ShowWindow(self.window, SW_HIDE) };
         } else {
             let _ = unsafe { ShowWindow(self.window, SW_SHOWNOACTIVATE) };
