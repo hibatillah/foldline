@@ -41,7 +41,7 @@ Pages are what you see when the notch is open. The time sits in the header of ev
 - **Clipboard** (off until you add it): your last 7 copies, kept in memory only.
 - **Connected devices** (off until you add it): the battery of Bluetooth and 2.4 GHz receiver devices.
 
-Activities are what the collapsed pill shows while something happens. They cover volume and brightness, charger and battery, Bluetooth devices, microphone and camera in use, "Copied", Caps Lock, Windows notifications and browser downloads. A notification card has Dismiss, Open and quick Reply buttons. What each activity watches is in [activities](docs/reference/activities.md), and how each page looks and behaves is in [design rules](docs/reference/design-rules.md).
+Activities are what the collapsed pill shows while something happens. They cover volume and brightness, charger and battery, Bluetooth devices, microphone and camera in use, "Copied", Caps Lock, Windows notifications and browser downloads. In the collapsed pill the volume and brightness bars can be dragged to set the level (brightness only on a laptop panel). A notification card has Dismiss, Open and quick Reply buttons. What each activity watches is in [activities](docs/reference/activities.md), and how each page looks and behaves is in [design rules](docs/reference/design-rules.md).
 
 ## Use it
 

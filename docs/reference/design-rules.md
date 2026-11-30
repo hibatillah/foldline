@@ -50,6 +50,7 @@ the marks of what is going on, then the battery ring, then the camera and microp
   Hide when idle.
 - **Muted and Caps Lock are icon-only group items** while their state is on, in the pill and in the open header. Their
   message (icon and text) still takes over the pill when it fires; the icon returns when the message ends.
+- **A volume change shows its level icon in the open header for 1 s after the last change**, in the muted slot (rank 2), then it goes; muted keeps its cross for as long as the output is muted. The collapsed pill never shows it, because its level bar already does.
 - **Battery ring:** 14 px, laptop only. The arc is the charge. A PC shows nothing in its place, because a ring that never
   changes says nothing; there is no weather icon, prayer or day ring, and no other stand-in. While the battery charges,
   a solid green bolt (`Icon::Bolt`, `SUCCESS_GREEN`, the ring's opacity) sits in the middle of the ring, half its diameter
@@ -108,8 +109,10 @@ the marks of what is going on, then the battery ring, then the camera and microp
 
 ## Lyrics on
 
-- The pill reads artwork (20 px), lyric line, group, then the dots only while a dot shows, with 12 px at both edges,
-  12 px between the artwork and the line, 24 px between the line and the group and 8 px before the dots. The dots end
+- The pill reads artwork (20 px), lyric line, group, then the dots only while a dot shows, with 12 px at the right edge,
+  12 px between the artwork and the line, 24 px between the line and the group and 8 px before the dots. The artwork
+  is as far from the left edge (9.5 px) as from the pill's bottom edge: `ClaimedRow::left_inset` derives it from
+  `RESTING_HEIGHT`, the 3 px of bottom padding and the artwork's size. The dots end
   the row 12 px from the right edge, the same place as in the idle pill, so they never jump when lyrics start or stop.
   The artwork is the media page's `resting_lead_width()`; the host passes the gap after it in `Frame::lead_gap`
   (24 px unless the page answers `resting_lead_gap()`; the media page answers 12).
@@ -125,6 +128,7 @@ the marks of what is going on, then the battery ring, then the camera and microp
 ## Short messages and notifications
 
 - A short message (volume, Caps Lock, prayer starts) replaces the pill for a moment and follows no order.
+- A level bar (volume, brightness) is a control, so the user can drag it to an exact percent, not in steps. It stays while the pointer is on it or drags it and for 1.5 s after the pointer leaves or the drag ends, and pointing at it does not open the notch. A level change while the notch is open collapses it to show the bar, unless it is pinned.
 - A message that reports a percentage (Bluetooth device, charging, on battery, low battery) shows a 32 px ring around
   its icon, like the battery; that pill grows to 48 px.
 - A message's value takes its icon's color (the percentage, "25 min", "15:19"); the name stays white.
@@ -452,7 +456,7 @@ The bar stays at the bottom of the page in both heights.
   and "Last updated 13:40 · retrying on its own". No location: a `#4dabf7` pin, "Choose a city" and "Pick a location in
   Settings to see the weather". Both hug their content: the page is as wide as the row plus the notch's padding, never
   below the notch's minimum width (the timer page's). The design draws them in a 392 px notch; that is not a rule.
-- The rain alert starts 30 minutes before rain: a 340 px banner (the width of a download card, a little narrower than a notification card; a blue 30 px tile with the white icon of the coming weather, "Rain in 30 min" with "Weather" after it in grey, two lines of text) for 9 s, held while the pointer is on it, with Dismiss and Open under the text. The banner is the only moment the alert takes the pill; after it the alert stays as a blue badge in the group (the 14 px icon of the coming weather, 4 px, "Rain in 25 min"; "25m" when several badges share the pill) and as that icon in the open header, rank 6 (after the prayer), until the rain starts, so the clock and the battery ring stay in view. A press on the badge in the collapsed pill opens the notch on the weather page. Dismiss removes the badge too. Open opens the notch on the weather page (no browser); a click on the header icon does the same. Only data clicked on the weather page opens weather.com: an hour of the Today view opens `https://weather.com/weather/hourbyhour/l/<lat>,<lon>` and a day of the Week view opens `.../tenday/l/<lat>,<lon>` (coordinates trimmed to 4 decimals, numbers only; the site has no address for one hour or day, so the view lists them). The data still comes from MET Norway: the page asks for the forecast of the shared place (coordinates to three decimals) when it starts and every 30 minutes, every 10 minutes while offline, and only while it is switched on.
+- The rain alert starts 30 minutes before rain: a 340 px banner (the width of a download card, a little narrower than a notification card; a blue 30 px tile with the white icon of the coming weather, "Rain in 30 min" with "Weather" after it in grey, two lines of text) for 9 s, held while the pointer is on it, with Dismiss and Open under the text. The banner is the only moment the alert takes the pill; after it the alert stays as a blue badge in the group (the 14 px icon of the coming weather, 4 px, "Rain in 25 min"; "25m" when several badges share the pill) and as that icon in the open header, rank 6 (after the prayer), until the rain starts, so the clock and the battery ring stay in view. A press on the badge in the collapsed pill opens the notch on the weather page. Dismiss removes the badge too. Open opens the notch on the weather page (no browser); a click on the header icon does the same. A click on an hour (Today) or a day (Week) opens nothing: it marks that cell as selected with the calendar's selected-day wash (`ACCENT_BLUE` at 28 % alpha, the cell's 10 px radius) under the hover tint. The selection stays until another cell is clicked, a click on the selected cell keeps it, and it clears when Today/Week is switched, the forecast refreshes or the place changes; it is never saved. The data still comes from MET Norway: the page asks for the forecast of the shared place (coordinates to three decimals) when it starts and every 30 minutes, every 10 minutes while offline, and only while it is switched on.
 - Each hour (Today) and each day (Week) is a button: a click opens the same table for that hour's or that day's date, and the cell under the pointer takes a faint white tint (`#ffffff` at 7 %), as the Today/Week pill takes its lighter fill. The notch sets no pointer cursor anywhere, so none is set here. The Today/Week pill is unchanged.
 
 ## Color and type

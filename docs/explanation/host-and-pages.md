@@ -188,6 +188,7 @@ The host asks every running activity for its `presence()` after each event.
   the rect it draws into), never to the page that would open, so its buttons are real hit targets. Without a banner,
   a page's badge gets the pointer over its own rect (`Page::on_presence_pointer`, `host/notch/badge_pointer.rs`); the
   rain badge opens the weather page on a press.
+  A transient whose activity answers `Activity::takes_pointer` (the volume and brightness bars) gets the pointer too (`host/notch/transient_pointer.rs`), and pointing at it does not open the notch. A press on it captures the pointer, so the drag keeps arriving outside the pill until the release or a lost capture; the host does not hold the transient, so the activity re-arms its `Flash` on each event. The capture lets a drag that strays off the bar go on without opening the notch.
 
 Required activities always start and ignore saved disable settings. Only optional activities expose a saved
 `activity.<id>` settings toggle; Notifications, the device battery warning and Browser downloads are the optional built-ins, and all default to on. The host registers the
