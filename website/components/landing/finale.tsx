@@ -31,11 +31,11 @@ export function Finale() {
 					<span className="text-[rgba(255,255,255,0.72)]">{t("final.b")}</span>
 				</h2>
 				<div className="relative flex flex-wrap justify-center gap-[12px]">
-					<CtaLink href="/download" size="lg" variant="light">
+					<CtaLink href="/download" placement="final" size="lg" variant="light">
 						<WindowsIcon />
 						{t("hero.cta")}
 					</CtaLink>
-					<CtaLink href="/releases" size="lg" variant="lightOutline">
+					<CtaLink href="/releases" placement="final" size="lg" variant="lightOutline">
 						{t("final.notes")}
 					</CtaLink>
 				</div>

@@ -81,7 +81,7 @@ export function WavePill() {
 /** The media page's pill while lyrics show: the artwork at the left and the line being sung, with no clock. */
 export function LyricsPill() {
 	return (
-		<Pill className="gap-[12px] px-[14px]">
+		<Pill className="gap-[12px] pr-[14px] pl-[7px]">
 			<Image
 				src="/artwork/stuck-with-u.jpg"
 				alt=""

@@ -1,6 +1,7 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
+import { DOWNLOAD_FROM_KEY } from "@/lib/analytics";
 import { installerUrl, RELEASES, releaseUrl } from "@/lib/releases";
 import type en from "@/messages/en.json";
 
@@ -54,7 +55,13 @@ export function ReleasesPage() {
 										</p>
 									</div>
 									<div className="flex flex-col gap-4">
-										<CtaLink href={installerUrl(release.version)} size="lg" variant="primary">
+										<CtaLink
+											href={installerUrl(release.version)}
+											placement="releases"
+											properties={{ version: release.version }}
+											size="lg"
+											variant="primary"
+										>
 											<WindowsIcon />
 											{t("releases.download")}
 										</CtaLink>
@@ -92,13 +99,25 @@ export function ReleasesPage() {
 											</section>
 										))}
 										<div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-border pt-8">
-											<CtaLink href={releaseUrl(release.version)} size="lg" variant="muted">
+											<CtaLink
+												href={releaseUrl(release.version)}
+												placement="releases"
+												properties={{ version: release.version }}
+												size="lg"
+												variant="muted"
+											>
 												{t("releases.changelog")}
 												<ExternalArrow />
 											</CtaLink>
 											<p className="m-0 text-[14px] text-muted-foreground">
 												{t("releases.signing")}{" "}
-												<Link href="/download" className="text-primary">
+												<Link
+													href={{
+														pathname: "/download",
+														query: { [DOWNLOAD_FROM_KEY]: "releases_signing" },
+													}}
+													className="text-primary"
+												>
 													{t("releases.signingLink")}
 												</Link>
 											</p>
@@ -111,7 +130,7 @@ export function ReleasesPage() {
 				})}
 			</div>
 			<div className="mt-16">
-				<CtaLink href={ALL_RELEASES} size="lg" variant="outlineOnly">
+				<CtaLink href={ALL_RELEASES} placement="releases" size="lg" variant="outlineOnly">
 					{t("releases.github")}
 					<ExternalArrow />
 				</CtaLink>

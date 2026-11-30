@@ -17,6 +17,7 @@ export function Proof() {
 				</h2>
 				<div className="flex flex-wrap items-center gap-y-[12px] gap-x-[24px]">
 					<ExternalLink
+						placement="proof"
 						href="https://github.com/hibatillah/foldline/blob/master/docs/reference/performance-baseline.md"
 						className="flex items-center gap-[14px] no-underline text-[15px] font-medium"
 					>

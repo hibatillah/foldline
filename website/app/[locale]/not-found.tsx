@@ -11,7 +11,7 @@ export default function NotFound() {
 	return (
 		<PageShell>
 			<StatusPage code={t("notFound.code")} title={t("notFound.a")} text={t("notFound.b")}>
-				<CtaLink href="/" size="lg" variant="primary">
+				<CtaLink href="/" placement="not_found" size="lg" variant="primary">
 					{t("notFound.home")}
 				</CtaLink>
 			</StatusPage>

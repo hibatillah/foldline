@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { DOWNLOAD_FROM_KEY } from "@/lib/analytics";
 import type en from "@/messages/en.json";
 import { ExternalLink } from "./external-link";
 import { FeedbackDialog } from "./feedback-dialog";
@@ -11,6 +12,12 @@ type Messages = typeof en;
 
 /** A footer link: muted, with its arrow beside the label. */
 const LINK = "inline-flex items-center gap-1.5 text-muted-foreground no-underline";
+
+/** Where an on-site footer link goes: anchors from any page, and the Download link names the footer as its button. */
+function footerHref(href: string) {
+	if (href === "/download") return { pathname: href, query: { [DOWNLOAD_FROM_KEY]: "footer" } };
+	return href.startsWith("#") ? `/${href}` : href;
+}
 
 export function SiteFooter() {
 	const t = useTranslations();
@@ -40,17 +47,18 @@ export function SiteFooter() {
 								// Anchors and pages stay on the site, so they work from the policy pages too.
 								if (!link.href.startsWith("http")) {
 									return (
-										<Link
-											href={link.href.startsWith("#") ? `/${link.href}` : link.href}
-											className={LINK}
-											key={link.label}
-										>
+										<Link href={footerHref(link.href)} className={LINK} key={link.label}>
 											{link.label}
 										</Link>
 									);
 								}
 								return (
-									<ExternalLink href={link.href} className={LINK} key={link.label}>
+									<ExternalLink
+										href={link.href}
+										placement="footer"
+										className={LINK}
+										key={link.label}
+									>
 										{link.label}
 										<ExternalArrow />
 									</ExternalLink>

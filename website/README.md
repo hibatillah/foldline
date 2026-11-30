@@ -24,7 +24,9 @@ Add a component with `bunx shadcn@latest add <name>`.
 - Bug reports: the footer's Report a bug dialog (`components/landing/feedback-dialog.tsx`) sends a `survey sent` event to an API survey with two open-text questions (what happened, optional contact). Create that survey in PostHog and put its id in `NEXT_PUBLIC_POSTHOG_SURVEY_ID`.
 - The privacy page (`messages/*.json`, key `privacy`) states the PostHog US host and a 24-month retention; change the PostHog setting and the page together.
 - Language: `/` is always English and `/id` Indonesian; the browser language is ignored and no locale cookie is set (`i18n/routing.ts`).
-- A named event: `trackEvent("download_clicked", { channel: "github" })` from `lib/analytics.ts`; add the event name to `SiteEvent` first.
+- A named event: `trackEvent("download_clicked", { channel: "github", placement: "hero" })` from `lib/analytics.ts`; add the event name to `SiteEvent` first.
+- Every named event carries `placement` (`PLACEMENTS` in `lib/analytics.ts`: `nav`, `hero`, `final`, `footer`, `releases` and others), so PostHog can break an event down by button. `CtaLink` and `ExternalLink` require it.
+- A Download button opens `/download?from=<placement>`; the page drops the query and sends one `download_clicked` with that placement when the download starts (`direct` for a typed or shared link), so a click is counted once.
 
 ## Design
 
