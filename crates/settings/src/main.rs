@@ -31,10 +31,7 @@ mod version;
 
 use std::rc::Rc;
 
-use gpui::{
-    App, Application, Bounds, Context, SharedString, Window, WindowBounds, WindowOptions, div, img, prelude::*, px,
-    size,
-};
+use gpui::{App, Bounds, Context, SharedString, Window, WindowBounds, WindowOptions, div, img, prelude::*, px, size};
 use gpui_component::{ActiveTheme as _, Root, Theme, TitleBar, h_flex, v_flex};
 
 use sidebar::{NavEntry, SelectHandler};
@@ -124,17 +121,12 @@ impl Render for SettingsWindow {
             .child(header::render(selected.title, window, cx))
             .child(content);
 
-        v_flex()
-            .relative()
-            .size_full()
-            .text_color(cx.theme().foreground)
-            .child(
-                h_flex()
-                    .size_full()
-                    .child(div().h_full().flex_none().bg(palette::frame_fill(cx)).child(sidebar))
-                    .child(div().flex_1().min_w_0().h_full().child(pane)),
-            )
-            .children(Root::render_notification_layer(window, cx))
+        v_flex().relative().size_full().text_color(cx.theme().foreground).child(
+            h_flex()
+                .size_full()
+                .child(div().h_full().flex_none().bg(palette::frame_fill(cx)).child(sidebar))
+                .child(div().flex_1().min_w_0().h_full().child(pane)),
+        )
     }
 }
 
@@ -151,7 +143,7 @@ fn opening_size(screen: Option<(f32, f32)>) -> (f32, f32) {
 fn main() {
     let Some(_instance_guard) = single_instance::acquire() else { return };
 
-    Application::new().with_assets(icons::WindowAssets).run(|cx: &mut App| {
+    gpui_platform::application().with_assets(icons::WindowAssets).run(|cx: &mut App| {
         gpui_component::init(cx);
         rust_i18n::set_locale(store::language::apply_setting(&store::Settings::load()).code());
         if let Err(error) =
@@ -159,7 +151,7 @@ fn main() {
         {
             eprintln!("could not load Geist, using the system font: {error}");
         }
-        cx.on_window_closed(|cx| {
+        cx.on_window_closed(|cx, _window_id| {
             if cx.windows().is_empty() {
                 cx.quit();
             }

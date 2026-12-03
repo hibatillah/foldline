@@ -51,7 +51,7 @@ fn browse(_window: &mut Window, cx: &mut App) {
     let picked = cx.prompt_for_new_path(&directory, Some(SUGGESTED_LOG_NAME));
     cx.spawn(async move |cx| {
         if let Ok(Ok(Some(path))) = picked.await {
-            let _ = cx.update(|cx| field::write(DEBUG_LOG_KEY, &path.to_string_lossy(), cx));
+            cx.update(|cx| field::write(DEBUG_LOG_KEY, &path.to_string_lossy(), cx));
         }
     })
     .detach();

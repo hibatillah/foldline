@@ -223,7 +223,6 @@ pub fn apply(cx: &mut App) {
     theme.foreground = color(colors.title);
     theme.group_box = color(colors.card);
     theme.accordion = color(colors.card);
-    theme.accordion_hover = color(colors.input);
     theme.border = color(colors.card_border);
     theme.input = color(colors.input_border);
     theme.muted_foreground = color(colors.muted);

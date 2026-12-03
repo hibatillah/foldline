@@ -22,7 +22,7 @@ fn note_text(note: Note) -> &'static str {
 fn run_in_background(work: impl FnOnce() + Send + 'static, cx: &mut App) {
     cx.spawn(async move |cx| {
         cx.background_executor().spawn(async move { work() }).await;
-        let _ = cx.update(|cx| cx.refresh_windows());
+        cx.update(|cx| cx.refresh_windows());
     })
     .detach();
 }

@@ -85,7 +85,7 @@ fn list_section(cx: &App) -> AnyElement {
 /// "Want to add your own page?": a link to the repository, where a page can be added.
 fn contribute_group() -> Group {
     let repository_button = |_window: &mut gpui::Window, cx: &mut App| {
-        pill("pages-repository", repository_label(), Some(IconName::GitHub), open_url_handler(REPOSITORY_URL), cx)
+        pill("pages-repository", repository_label(), Some(IconName::Github), open_url_handler(REPOSITORY_URL), cx)
     };
     Group::titled(
         tr!("pages.contribute_title"),
