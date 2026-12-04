@@ -10,7 +10,7 @@ the host converts them (`crates/notch/src/host/notch/units.rs`, see [the drawing
 **Open (pointer over the notch)**, here a page whose content is 300 px wide (the height is always 86):
 
 ```
-      flare                                                flare
+   (R-flare)                                            (R-flare)
          \                                                  /
           \________________________________________________/     top edge of the screen
           |                                                |
@@ -26,11 +26,33 @@ the host converts them (`crates/notch/src/host/notch/units.rs`, see [the drawing
           |  |  drawn in Frame::bounds                  |  |
           |  +------------------------------------------+  |
           |  14 px padding bottom                          |
+     (R-open)                                         (R-open)
           \________________________________________________/
 
     pill width  = page width + 32     (16 + 16)
     pill height = 86 + 50 = 136       (10 + 16 + 10 + 86 + 14)
 ```
+
+**Corner radii.** The shape has three radii of its bottom corners and one flare radius at the top. Use these terms and
+the markers on the diagrams ("make the open radius bigger" names one corner). The constants are in
+`crates/notch/src/host/notch/paint.rs`, except the flare's, which are in `host/notch.rs` and `host/notch/animation.rs`.
+
+| Term (marker) | Constant | Value | Where it shows |
+| --- | --- | --- | --- |
+| resting radius (`R-rest`) | `RESTING_RADIUS` | 16 px | bottom corners of the collapsed pill: idle row, lyric pill, transient |
+| banner radius (`R-banner`) | `BANNER_RADIUS` | 22 px | bottom corners of the collapsed pill while a notification banner shows it |
+| open radius (`R-open`) | `EXPANDED_RADIUS` | 26 px | bottom corners of the open notch |
+| flare radius (`R-flare`) | `RESTING_FLARE`, `EXPANDED_FLARE` | 10 px collapsed, 16 px open | the concave curves where the sides meet the top edge of the screen |
+
+- `R-banner` is blended in by the pill's height: the resting radius moves from `R-rest` to `R-banner` over the banner's
+  extra height (`BANNER_RADIUS_RANGE`, 20 px), so it follows the pill as it grows into a banner.
+- The radius follows the animation: it is the resting radius (or the banner blend of it) lerped to `R-open` by the
+  expansion, times the display scale, so opening and closing morph it and changing one constant changes the whole transition.
+  The flare radius is lerped the same way, from 10 to 16 px (`Notch::flare_size`), and does not take the banner blend.
+- The shape is drawn one radius above the screen edge, so only the bottom corners look rounded; the top corners are
+  flush with the screen and the flares join them to it. The shadow grows with the same radius (`draw_shadow`).
+- The flare is a separate radius, not part of the pill's rounded rectangle: each flare is a quarter circle of its own
+  size, solid outside the circle (`flare_image` in `gfx/canvas.rs`).
 
 - The header belongs to the host, on every page: the page dots (the long one is the open page) at the left, the clock in
   the middle, and at the right the group as icons only (the same items and order as the idle pill), the pin and the gear at the
@@ -56,7 +78,10 @@ the host converts them (`crates/notch/src/host/notch/units.rs`, see [the drawing
   \____________________/    \_____________________/  \__________________/  |  Deploy is green... |
   clock, group              artwork, line, group,    replaces the content   \____________________/
                             dots
+  (R-rest)                  (R-rest)                 (R-rest)               (R-banner)
 ```
+
+Each pill's bottom corners use the marker under it; the [corner radii](#the-notch-layout) table above has the values.
 
 The idle row, left to right (`idle_row` in `crates/notch/src/host/pill_row.rs`):
 
