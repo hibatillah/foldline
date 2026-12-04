@@ -77,7 +77,7 @@ const RESTING_PILL_HEIGHT: f32 = RESTING_HEIGHT + RESTING_BOTTOM_PADDING;
 const SHADOW_LAYERS: usize = 10;
 const SHADOW_STEP: f32 = 2.0;
 const SHADOW_OFFSET: f32 = 4.0;
-const RESTING_FLARE: f32 = 6.0;
+const RESTING_FLARE: f32 = 10.0;
 const ANIMATION_TIMER_ID: usize = 1;
 /// Safety net while the notch is open: the leave notification can be lost when the window resizes under the pointer.
 const HOVER_WATCH_TIMER_ID: usize = 2;

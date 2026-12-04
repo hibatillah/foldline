@@ -255,7 +255,7 @@ fn banner_snapshot_of(notch: &Notch, activity: Box<dyn Activity>, name: &str) {
             let left = (surface.width as f32 - width * scale) / 2.0;
             let bottom = (height + RESTING_BOTTOM_PADDING) * scale;
             let bounds = Rect::new(left, 0.0, left + width * scale, bottom);
-            let radius = 18.0 * scale;
+            let radius = crate::host::notch::paint::BANNER_RADIUS * scale;
             canvas.fill_rounded_rect(
                 Rect::new(bounds.left, -radius, bounds.right, bounds.bottom),
                 radius,

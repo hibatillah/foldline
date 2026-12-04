@@ -60,7 +60,7 @@ fn rain_banner_snapshot(weather: u8, name: &str) {
             let left = (surface.width as f32 - width * SCALE) / 2.0;
             let bottom = (height + RESTING_BOTTOM_PADDING) * SCALE;
             let bounds = Rect::new(left, 0.0, left + width * SCALE, bottom);
-            let radius = 18.0 * SCALE;
+            let radius = crate::host::notch::paint::BANNER_RADIUS * SCALE;
             canvas.fill_rounded_rect(
                 Rect::new(bounds.left, -radius, bounds.right, bounds.bottom),
                 radius,

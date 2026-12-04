@@ -64,7 +64,7 @@ pub(super) fn size_spring(position: f32) -> Spring {
     Spring::new(position, motion::SIZE_RESPONSE.0, motion::SIZE_RESPONSE.1).with_lead_in(motion::SIZE_LEAD_IN)
 }
 
-const EXPANDED_FLARE: f32 = 12.0;
+const EXPANDED_FLARE: f32 = 16.0;
 
 /// Width and height go through the same open amount; it extrapolates past 0 and 1 while the spring overshoots.
 pub(super) fn sized(resting: f32, full: f32, expansion: f32) -> f32 {
@@ -218,6 +218,31 @@ mod tests {
         let tallest = (crate::page::MAX_CONTENT_HEIGHT + chrome::HEIGHT_EXTRA) * notch.scale;
         let overshot = sized(RESTING_PILL_HEIGHT * notch.scale, tallest, motion::EXPANSION_OVERSHOOT_LIMIT.1);
         assert!(bounded(overshot, RESTING_PILL_HEIGHT * notch.scale, room_height) <= room_height);
+    }
+    #[test]
+    fn the_widest_pill_leaves_room_on_both_sides_for_the_open_flare_and_shadow() {
+        let notch = crate::host::notch::tests::rig(crate::pages::SampleOptions::default());
+        let (room_width, _) = notch.size_room();
+        let side = (notch.surface.width as f32 - room_width) / 2.0;
+        assert!(side >= (EXPANDED_FLARE + SHADOW_LAYERS as f32 * SHADOW_STEP) * notch.scale, "side {side}");
+    }
+    #[test]
+    fn the_flare_grows_from_its_resting_to_its_open_radius_and_the_window_region_covers_it() {
+        let mut notch = crate::host::notch::tests::rig(crate::pages::SampleOptions::default());
+        crate::host::notch::tests::settle(&mut notch);
+        let resting = notch.frame();
+        assert!((notch.flare_size(&resting) - RESTING_FLARE * notch.scale).abs() < 1e-3);
+        notch.begin_opening();
+        notch.refresh_layout();
+        notch.start_animation();
+        while notch.frame_timer.is_running {
+            notch.advance_by(1.0 / 60.0);
+        }
+        let open = notch.frame();
+        let flare = notch.flare_size(&open);
+        assert!((flare - EXPANDED_FLARE * notch.scale).abs() < 1e-3, "open flare {flare}");
+        let region = notch.pill_region(&open, true);
+        assert!(region.left as f32 <= open.bounds.left - flare && region.right as f32 >= open.bounds.right + flare);
     }
     /// Peak overshoot (fraction of the move) and seconds until settled for a unit move at 240 steps per second.
     fn measure(mut spring: Spring) -> (f32, f32) {

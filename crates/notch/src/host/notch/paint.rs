@@ -11,12 +11,19 @@ use crate::{
     page::{Frame, RESTING_HEIGHT},
 };
 
-const RESTING_RADIUS: f32 = 12.0;
-const BANNER_RADIUS: f32 = 18.0;
+const RESTING_RADIUS: f32 = 16.0;
+pub(super) const BANNER_RADIUS: f32 = 22.0;
 const BANNER_RADIUS_RANGE: f32 = 20.0;
-const EXPANDED_RADIUS: f32 = 22.0;
+const EXPANDED_RADIUS: f32 = 26.0;
 const SHADOW_LAYER_ALPHA: f32 = 0.028;
 const HIDDEN_ALPHA: f32 = 0.006;
+
+/// The bottom-corner radius in device pixels, never more than half the pill's height.
+fn corner_radius(resting_height: f32, expansion: f32, scale: f32, pill_height: f32) -> f32 {
+    let banner_amount = ((resting_height - RESTING_PILL_HEIGHT) / BANNER_RADIUS_RANGE).clamp(0.0, 1.0);
+    let resting_radius = lerp(RESTING_RADIUS, BANNER_RADIUS, banner_amount);
+    (lerp(resting_radius, EXPANDED_RADIUS, expansion.clamp(0.0, 1.0)) * scale).min(pill_height / 2.0)
+}
 
 impl Notch {
     pub fn paint(&self) {
@@ -51,12 +58,8 @@ impl Notch {
             self.scale,
             |canvas| {
                 let bounds = frame.bounds;
-                let banner_amount = ((self.springs.resting_height.position - RESTING_PILL_HEIGHT)
-                    / BANNER_RADIUS_RANGE)
-                    .clamp(0.0, 1.0);
-                let resting_radius = lerp(RESTING_RADIUS, BANNER_RADIUS, banner_amount);
-                let radius = (lerp(resting_radius, EXPANDED_RADIUS, frame.expansion.clamp(0.0, 1.0)) * self.scale)
-                    .min(bounds.height() / 2.0);
+                let radius =
+                    corner_radius(self.springs.resting_height.position, frame.expansion, self.scale, bounds.height());
                 self.draw_shadow(canvas, bounds, radius, frame.expansion.clamp(0.0, 1.0) * visibility);
                 // The shape starts one radius above the screen edge so only the bottom corners show as rounded.
                 canvas.fill_rounded_rect(
@@ -233,5 +236,32 @@ impl Notch {
             }
             Source::Page(index) => units::draw_page_presence(self.pages[index].as_ref(), canvas, area, opacity),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_collapsed_pill_keeps_its_whole_resting_radius_at_every_scale() {
+        for scale in [1.0, 1.25, 1.5] {
+            let fitted = corner_radius(RESTING_PILL_HEIGHT, 0.0, scale, RESTING_PILL_HEIGHT * scale);
+            let unclamped = corner_radius(RESTING_PILL_HEIGHT, 0.0, scale, f32::MAX);
+            assert_eq!(fitted, unclamped, "scale {scale}");
+        }
+    }
+
+    #[test]
+    fn the_radius_grows_from_resting_through_banner_to_open() {
+        let resting = corner_radius(RESTING_PILL_HEIGHT, 0.0, 1.0, f32::MAX);
+        let banner = corner_radius(RESTING_PILL_HEIGHT + BANNER_RADIUS_RANGE, 0.0, 1.0, f32::MAX);
+        let open = corner_radius(RESTING_PILL_HEIGHT, 1.0, 1.0, f32::MAX);
+        assert!(resting < banner && banner < open, "{resting} {banner} {open}");
+    }
+
+    #[test]
+    fn the_radius_never_exceeds_half_a_short_pill() {
+        assert_eq!(corner_radius(RESTING_PILL_HEIGHT, 1.0, 1.0, 20.0), 10.0);
     }
 }
