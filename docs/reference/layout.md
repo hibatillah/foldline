@@ -39,8 +39,8 @@ the markers on the diagrams ("make the open radius bigger" names one corner). Th
 
 | Term (marker) | Constant | Value | Where it shows |
 | --- | --- | --- | --- |
-| resting radius (`R-rest`) | `RESTING_RADIUS` | 16 px | bottom corners of the collapsed pill: idle row, lyric pill, transient |
-| banner radius (`R-banner`) | `BANNER_RADIUS` | 22 px | bottom corners of the collapsed pill while a notification banner shows it |
+| resting radius (`R-rest`) | `RESTING_RADIUS` | 14 px | bottom corners of the collapsed pill: idle row, lyric pill, transient |
+| banner radius (`R-banner`) | `BANNER_RADIUS` | 20 px | bottom corners of the collapsed pill while a notification banner shows it |
 | open radius (`R-open`) | `EXPANDED_RADIUS` | 26 px | bottom corners of the open notch |
 | flare radius (`R-flare`) | `RESTING_FLARE`, `EXPANDED_FLARE` | 10 px collapsed, 16 px open | the concave curves where the sides meet the top edge of the screen |
 
