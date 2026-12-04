@@ -11,8 +11,8 @@ use crate::{
     page::{Frame, RESTING_HEIGHT},
 };
 
-const RESTING_RADIUS: f32 = 16.0;
-pub(super) const BANNER_RADIUS: f32 = 22.0;
+const RESTING_RADIUS: f32 = 14.0;
+pub(super) const BANNER_RADIUS: f32 = 20.0;
 const BANNER_RADIUS_RANGE: f32 = 20.0;
 const EXPANDED_RADIUS: f32 = 26.0;
 const SHADOW_LAYER_ALPHA: f32 = 0.028;
