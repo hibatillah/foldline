@@ -92,6 +92,8 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{app}\{#ExeName}"; Description: "Start {#AppDisplayName}"; Flags: nowait postinstall skipifsilent
+; A silent install is the in-app update: start the new copy again and let it say so.
+Filename: "{app}\{#ExeName}"; Parameters: "--updated"; Flags: nowait runasoriginaluser; Check: WizardSilent
 
 #ifndef IsDevBuild
 [Code]
