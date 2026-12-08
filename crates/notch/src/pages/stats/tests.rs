@@ -1,5 +1,13 @@
 use super::{charts::disk_bar_track, format::percent_text, layout::NETWORK_ROW_PITCH, rows::disk_row_tops, *};
 use crate::gfx::Rect;
+use crate::{
+    gfx::{
+        Fonts, Surface,
+        test_support::{SURFACE_HEIGHT, SURFACE_WIDTH, test_window},
+    },
+    host::Settings,
+    page::Requests,
+};
 
 #[test]
 fn the_page_samples_while_it_shows_in_the_open_notch() {
@@ -179,4 +187,20 @@ fn a_chosen_disk_that_is_gone_is_skipped_and_the_others_keep_their_order() {
     page.rebuild_readout();
     let names: Vec<&str> = page.readout.as_ref().unwrap().disks.iter().map(|row| row.meter.name.as_str()).collect();
     assert_eq!(names, ["G:"]);
+}
+
+#[test]
+fn a_sample_tick_after_sampling_stopped_neither_samples_nor_rearms_the_timer() {
+    let fonts = Fonts::new(1.0).unwrap();
+    let surface = Surface::new(SURFACE_WIDTH, SURFACE_HEIGHT).unwrap();
+    let mut requests = Requests::default();
+    let mut settings = Settings::at(None);
+    let mut context = Context::new(test_window(), 0, &surface, &fonts, &mut requests, &mut settings);
+    let mut page = StatsPage::new();
+    assert!(!page.is_sampling);
+
+    page.on_timer(SAMPLE_TIMER, &mut context);
+
+    assert!(page.latest.is_none());
+    assert!(!requests.repaint);
 }
