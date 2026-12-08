@@ -268,7 +268,8 @@ impl Page for StatsPage {
     }
 
     fn on_timer(&mut self, timer: TimerId, context: &mut Context) {
-        if timer != SAMPLE_TIMER {
+        // A WM_TIMER queued before kill_timer can still arrive; answering it would restart the loop.
+        if timer != SAMPLE_TIMER || !self.is_sampling {
             return;
         }
         let sample = self.sampler.sample();
