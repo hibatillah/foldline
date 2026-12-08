@@ -34,6 +34,7 @@ pub mod dongle_devices;
 pub mod downloads_folder;
 pub mod file_icon;
 pub mod geolocation;
+pub mod launch_arguments;
 pub mod notification_settings;
 mod paste;
 mod power;

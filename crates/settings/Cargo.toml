@@ -17,7 +17,7 @@ gpui-kit-assets = { version = "=0.11.0" }
 gpui_platform = { package = "gpui-pre-platform", version = "=0.3.14" }
 places = { path = "../places" }
 store = { path = "../store" }
-windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_Time", "Win32_System_WinRT", "Win32_Storage_Packaging_Appx", "ApplicationModel", "Web_Http", "Web_Http_Headers", "Data_Json", "Foundation", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_Time", "Win32_System_WinRT", "Win32_Storage_Packaging_Appx", "ApplicationModel", "Web_Http", "Web_Http_Headers", "Data_Json", "Foundation", "Storage_Streams", "Win32_Security_Cryptography", "Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
 salah = "0.7.6"

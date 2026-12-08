@@ -348,6 +348,7 @@ pub fn run(pages: Vec<Box<dyn Page>>, activities: Vec<Box<dyn Activity>>) -> Res
     let _ = unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
     unsafe { RoInitialize(RO_INIT_MULTITHREADED) }?;
     shutdown::restore_popups_on_panic();
+    crate::platform::launch_arguments::read_at_start();
 
     // Before any file read: the banner backup and the pages' files move with settings.txt.
     if store::migrate_legacy_data_directory() {

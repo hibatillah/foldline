@@ -67,7 +67,7 @@ text. Crates whose sources contain no license file are listed at the end of the 
 
 ## Updating
 
-A user updates with the **Check for updates** button on the settings window's About page, which compares the running version with the latest GitHub release and, when one is newer, opens the release page ([About](../reference/settings-window.md#about)), then downloads the newer `-setup.exe` and runs it. Nothing downloads or installs for the user. What happens depends on the version in the
+A user updates with the **Check for updates** button on the settings window's About page, which compares the running version with the latest GitHub release and, when one is newer, **Download** installs it: the window fetches the release's `-setup.exe` and its `.sha256`, checks the checksum, runs the installer silently and the notch restarts and says "Updated to <version>" ([About](../reference/settings-window.md#about)). A pre-release build only opens the release page. What happens depends on the version in the
 installer; `installer/foldline.iss` decides it from `AppVersion`: a version with a `-` suffix (`alpha`, `beta`, `rc`) is a
 dev build, any other is stable.
 
@@ -80,7 +80,7 @@ dev build, any other is stable.
 | "Start Foldline when Windows starts" task and `Run` entry | offered | none |
 
 After a replacement the installer closes the running notch, replaces it in place and starts it again. Several dev builds
-can be installed side by side. The notch (`foldline.exe`) never checks for new versions; only a click on the About button does.
+can be installed side by side. The notch (`foldline.exe`) never checks for new versions; only a click on the About button does. The in-app update depends on the release assets: the installer must be named `foldline-v<version>-windows-x64-setup.exe` (as in the list above) and sit beside `foldline-v<version>-windows-x64-setup.exe.sha256`, whose first token is the installer's SHA-256 (`sha256sum` output); the window refuses a release that lacks either. Both are uploaded to `https://github.com/hibatillah/foldline/releases/download/`, the only address the updater accepts. The updater spells the name `foldline` itself (`updates/assets.rs`), so renaming the executable also needs that function changed.
 
 Never change the stable `AppId` (`AppGuid` in `installer/foldline.iss`), or the installer stops recognising earlier stable
 installs.

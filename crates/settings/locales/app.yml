@@ -473,6 +473,15 @@ about.check_failed:
 about.download:
   en: "Download"
   id: "Unduh"
+about.downloading:
+  en: "Downloading version %{version}..."
+  id: "Mengunduh versi %{version}..."
+about.installing:
+  en: "Installing..."
+  id: "Memasang..."
+about.install_failed:
+  en: "Could not install the update"
+  id: "Tidak bisa memasang pembaruan"
 about.version:
   en: "Version %{version}"
   id: "Versi %{version}"

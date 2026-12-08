@@ -14,7 +14,7 @@ use gpui_component::{IconName, WindowExt as _, notification::Notification};
 use crate::{
     layout::{Group, Item, Page},
     links::{LATEST_RELEASE_URL, RELEASES_URL, REPOSITORY_URL},
-    updates,
+    updates, version,
 };
 use paths::{DataPaths, Opening};
 use update_card::{UpdateAction, update_view};
@@ -110,10 +110,12 @@ fn handler_for(action: Action) -> Handler {
     }
 }
 
-/// The click handler of the card's button; only the check button starts a check, and the download opens the fixed address.
+/// The click handler of the card's button; only the check button starts a check, install starts the update, and the
+/// download opens the fixed address.
 fn update_handler(action: UpdateAction) -> Handler {
     match action {
         UpdateAction::Check => Rc::new(|_window, cx| updates::start(cx)),
+        UpdateAction::Install => Rc::new(|_window, cx| updates::start_install(cx)),
         UpdateAction::Download => widgets::open_url_handler(LATEST_RELEASE_URL),
         UpdateAction::None => Rc::new(|_window, _cx| {}),
     }
@@ -133,7 +135,7 @@ fn items(rows: Vec<Row>) -> Vec<Item> {
 
 pub fn page() -> Page {
     let card = Item::picture_row(|_window, cx| {
-        let update = update_view(&updates::state());
+        let update = update_view(&updates::state(), updates::installs_itself(version::displayed_version()));
         let on_click = update_handler(update.action);
         div().px(px(2.0)).py(px(4.0)).child(widgets::app_card(update, on_click, cx)).into_any_element()
     });

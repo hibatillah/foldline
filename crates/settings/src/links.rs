@@ -8,6 +8,8 @@ pub const RELEASES_URL: &str = "https://fold.hibatillah.com/releases";
 pub const LATEST_RELEASE_URL: &str = "https://github.com/hibatillah/foldline/releases/latest";
 /// The GitHub API address the update check reads.
 pub const LATEST_RELEASE_API_URL: &str = "https://api.github.com/repos/hibatillah/foldline/releases/latest";
+/// Where every file of a release lives; the update installer only downloads from addresses that start with it.
+pub const RELEASE_DOWNLOAD_URL_PREFIX: &str = "https://github.com/hibatillah/foldline/releases/download/";
 
 /// The repository address as it reads on a button: without the scheme.
 pub fn repository_label() -> &'static str {
