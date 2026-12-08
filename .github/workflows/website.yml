@@ -1,13 +1,10 @@
 name: Website
 
-# Runs on pull requests into master that touch the website: type check, format, lint and a production build.
+# Runs on every pull request into master so the required "Website" check always reports; the steps run only when the pull request touches the website.
 # The Rust workspace has its own check in ci.yml.
 on:
   pull_request:
     branches: [master]
-    paths:
-      - "website/**"
-      - ".github/workflows/website.yml"
 
 permissions:
   contents: read
@@ -25,23 +22,41 @@ jobs:
         working-directory: website
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Find website changes
+        id: changes
+        working-directory: .
+        run: |
+          if git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -qE '^(website/|\.github/workflows/website\.yml$)'; then
+            echo "website=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "website=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: oven-sh/setup-bun@v2
+        if: steps.changes.outputs.website == 'true'
         with:
           # The version is the packageManager field of website/package.json.
           bun-version-file: website/package.json
 
       - name: Install
+        if: steps.changes.outputs.website == 'true'
         run: bun install --frozen-lockfile
 
       - name: Type check
+        if: steps.changes.outputs.website == 'true'
         run: bunx tsc --noEmit
 
       - name: Format
+        if: steps.changes.outputs.website == 'true'
         run: bun run format:check
 
       - name: Lint
+        if: steps.changes.outputs.website == 'true'
         run: bun run lint
 
       - name: Build
+        if: steps.changes.outputs.website == 'true'
         run: bun run build
