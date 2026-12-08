@@ -676,6 +676,62 @@
 		"signingLink": "See the steps",
 		"entries": [
 			{
+				"lead": "Volume and brightness always answer a key press, every notification comes to the notch, and the calendar and the settings window look tidier.",
+				"groups": [
+					{
+						"h": "New",
+						"items": [
+							{
+								"t": "Volume and brightness at their limits",
+								"d": "The level bar shows again when you press a key at 0 or 100, like Windows' own flyout, so you can tell the key is not stuck."
+							},
+							{
+								"t": "Draggable level bars",
+								"d": "Drag the volume or brightness bar in the pill with the pointer to set the level."
+							},
+							{
+								"t": "Shown over full-screen windows",
+								"d": "Volume and brightness appear even over a maximized or full-screen window, while Foldline hides Windows' own flyout."
+							}
+						]
+					},
+					{
+						"h": "Changed",
+						"items": [
+							{
+								"t": "A calendar that fits its month",
+								"d": "The month title sits at the top and the page is only as tall as the weeks it shows."
+							},
+							{
+								"t": "Softer corners",
+								"d": "The pill and its banners have rounder corners."
+							}
+						]
+					},
+					{
+						"h": "Fixed",
+						"items": [
+							{
+								"t": "Every notification in the notch",
+								"d": "Notifications from apps that Windows names by a file path, such as PowerShell, now show in the notch instead of as a Windows banner."
+							},
+							{
+								"t": "No brightness flash on volume keys",
+								"d": "Pressing a volume key no longer flashes the brightness bar first."
+							},
+							{
+								"t": "Translucent settings sidebar",
+								"d": "The sidebar of the settings window is translucent again."
+							},
+							{
+								"t": "Stats page stops when closed",
+								"d": "The stats page no longer keeps sampling after you close it."
+							}
+						]
+					}
+				]
+			},
+			{
 				"lead": "The first release under the Foldline name: free, open source under the GPL, and with no accounts at all.",
 				"groups": [
 					{
