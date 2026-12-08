@@ -61,7 +61,7 @@ Read `docs/how-to/add-a-page.md` before writing a page, `docs/how-to/add-an-acti
 
 ## Timer ids
 
-- Host timer ids are below 100 and live as `*_TIMER_ID` constants in `host/notch.rs` (1 to 4, 8, 9, 10, 11, 12 (the pause end) and 13 (the snooze end); the clock's
+- Host timer ids are below 100 and live as `*_TIMER_ID` constants in `host/notch.rs` (1 to 4, 8, 9, 10, 11, 12 (the pause end), 13 (the snooze end) and 14 (the wait for a late level change after a flyout show); the clock's
   6 is in `host/notch/timers.rs`); add a new one with the next free number and stop it as soon as its work ends.
 - Page timer ids are `100 + page_index * 16 + n` with `n` below 16, up to 999; activity timer ids are
   `1000 + activity_index * 16 + n`. `Context` computes them from the `TimerId(n)` a page or activity passes.
