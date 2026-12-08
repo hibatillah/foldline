@@ -676,11 +676,15 @@
 		"signingLink": "Lihat langkahnya",
 		"entries": [
 			{
-				"lead": "Volume dan kecerahan selalu menjawab tombol yang ditekan, semua notifikasi masuk ke notch, dan kalender serta jendela pengaturan tampil lebih rapi.",
+				"lead": "Foldline kini bisa memasang pembaruannya sendiri, volume dan kecerahan selalu menjawab tombol yang ditekan, dan semua notifikasi masuk ke notch.",
 				"groups": [
 					{
 						"h": "Baru",
 						"items": [
+							{
+								"t": "Pasang pembaruan dari jendela pengaturan",
+								"d": "Periksa pembaruan di Tentang, lalu tekan Unduh: Foldline mengunduh versi baru, memeriksanya, memasangnya dan memulai ulang, lalu pil memberi tahu saat selesai."
+							},
 							{
 								"t": "Volume dan kecerahan di batasnya",
 								"d": "Bilah level muncul lagi saat Anda menekan tombol di 0 atau 100, seperti flyout Windows sendiri, jadi Anda tahu tombolnya tidak macet."
