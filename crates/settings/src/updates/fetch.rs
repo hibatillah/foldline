@@ -1,9 +1,10 @@
-//! Downloads the latest release of Foldline from GitHub and reads its tag.
+//! Asks GitHub for the latest release of Foldline and downloads what it names, over `Windows.Web.Http`.
 
 use windows::{
     Data::Json::{JsonObject, JsonValueType},
     Foundation::Uri,
-    Web::Http::HttpClient,
+    Storage::Streams::DataReader,
+    Web::Http::{HttpClient, HttpResponseMessage},
     core::HSTRING,
 };
 
@@ -47,25 +48,56 @@ fn tag_from_body(body: &str) -> Result<String, Failure> {
     if tag.is_empty() { Err(Failure::Unreadable) } else { Ok(tag) }
 }
 
+fn network_failure(error: windows::core::Error) -> Failure {
+    Failure::Network(error.message())
+}
+
+/// A client that sends the project's User-Agent and asks for `accept`.
+pub(super) fn new_client(accept: &str) -> Result<HttpClient, Failure> {
+    let client = HttpClient::new().map_err(network_failure)?;
+    let headers = client.DefaultRequestHeaders().map_err(network_failure)?;
+    let agent = HSTRING::from(user_agent(displayed_version()));
+    headers.UserAgent().and_then(|headers| headers.TryParseAdd(&agent)).map_err(network_failure)?;
+    headers.Accept().and_then(|header| header.TryParseAdd(&HSTRING::from(accept))).map_err(network_failure)?;
+    Ok(client)
+}
+
+/// Blocking GET that returns the response once its status is a success.
+fn get(client: &HttpClient, url: &str) -> Result<HttpResponseMessage, Failure> {
+    let uri = Uri::CreateUri(&HSTRING::from(url)).map_err(network_failure)?;
+    let response = client.GetAsync(&uri).map_err(network_failure)?.join().map_err(network_failure)?;
+    let status = response.StatusCode().map_err(network_failure)?.0;
+    match status_problem(status) {
+        Some(problem) => Err(Failure::Service(problem)),
+        None => Ok(response),
+    }
+}
+
+/// Blocking: the body of `url` as text.
+pub(super) fn get_text(client: &HttpClient, url: &str) -> Result<String, Failure> {
+    let response = get(client, url)?;
+    let text = response.Content().and_then(|content| content.ReadAsStringAsync()).map_err(network_failure)?;
+    Ok(text.join().map_err(network_failure)?.to_string())
+}
+
+/// Blocking: the body of `url` as bytes, with redirects followed.
+pub(super) fn get_bytes(client: &HttpClient, url: &str) -> Result<Vec<u8>, Failure> {
+    let response = get(client, url)?;
+    let buffer = response.Content().and_then(|content| content.ReadAsBufferAsync()).map_err(network_failure)?;
+    let buffer = buffer.join().map_err(network_failure)?;
+    let mut bytes = vec![0u8; buffer.Length().map_err(network_failure)? as usize];
+    DataReader::FromBuffer(&buffer).and_then(|reader| reader.ReadBytes(&mut bytes)).map_err(network_failure)?;
+    Ok(bytes)
+}
+
 /// Blocking: asks GitHub for the latest release and returns its `tag_name`.
 pub(super) fn latest_tag() -> Result<String, Failure> {
-    let network = |error: windows::core::Error| Failure::Network(error.message());
-    let client = HttpClient::new().map_err(network)?;
-    let headers = client.DefaultRequestHeaders().map_err(network)?;
-    let agent = HSTRING::from(user_agent(displayed_version()));
-    headers.UserAgent().and_then(|headers| headers.TryParseAdd(&agent)).map_err(network)?;
-    headers
-        .Accept()
-        .and_then(|accept| accept.TryParseAdd(&HSTRING::from("application/vnd.github+json")))
-        .map_err(network)?;
-    let uri = Uri::CreateUri(&HSTRING::from(LATEST_RELEASE_API_URL)).map_err(network)?;
-    let response = client.GetAsync(&uri).map_err(network)?.join().map_err(network)?;
-    let status = response.StatusCode().map_err(network)?.0;
-    if let Some(problem) = status_problem(status) {
-        return Err(Failure::Service(problem));
-    }
-    let text = response.Content().and_then(|content| content.ReadAsStringAsync()).map_err(network)?;
-    tag_from_body(&text.join().map_err(network)?.to_string())
+    tag_from_body(&latest_release_body()?)
+}
+
+/// Blocking: the JSON of the latest release.
+pub(super) fn latest_release_body() -> Result<String, Failure> {
+    get_text(&new_client("application/vnd.github+json")?, LATEST_RELEASE_API_URL)
 }
 
 #[cfg(test)]
