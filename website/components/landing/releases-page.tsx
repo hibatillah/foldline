@@ -38,43 +38,52 @@ export function ReleasesPage() {
 					return (
 						<Reveal key={release.version}>
 							<article className="grid grid-cols-[minmax(0,320px)_minmax(0,1fr)] items-start gap-12 max-[900px]:grid-cols-[minmax(0,1fr)] max-[900px]:gap-8">
-								<aside
-									className={`${PANEL} ${TEXTURE.universtock} ${TEXTURE_FILL} min-h-[320px] flex-col justify-between gap-8 bg-[position:0%_0%] p-6 min-[901px]:sticky min-[901px]:top-24`}
-								>
-									<div>
-										{index === 0 && (
+								{index === 0 ? (
+									<aside
+										className={`${PANEL} ${TEXTURE.universtock} ${TEXTURE_FILL} min-h-[320px] flex-col justify-between gap-8 bg-[position:0%_0%] p-6 min-[901px]:sticky min-[901px]:top-24`}
+									>
+										<div>
 											<p className="m-0 text-[13px] font-medium text-white/80">
 												{t("releases.latest")}
 											</p>
-										)}
-										<h2 className="m-0 text-[64px] leading-none font-medium tracking-[-0.04em] text-white tabular-nums">
+											<h2 className="m-0 text-[64px] leading-none font-medium tracking-[-0.04em] text-white tabular-nums">
+												{release.version}
+											</h2>
+											<p className="mt-3 text-[14px] text-white/80">
+												{t("releases.released")} {formatDate.format(new Date(release.date))}
+											</p>
+										</div>
+										<div className="flex flex-col gap-4">
+											<CtaLink
+												href={installerUrl(release.version)}
+												placement="releases"
+												properties={{ version: release.version }}
+												size="lg"
+												variant="primary"
+											>
+												<WindowsIcon />
+												{t("releases.download")}
+											</CtaLink>
+											<dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-xl bg-white/80 p-4 text-[13px] backdrop-blur-sm">
+												<dt className="text-muted-foreground">{t("releases.size")}</dt>
+												<dd className="m-0 tabular-nums">{formatSize(release.bytes)}</dd>
+												<dt className="text-muted-foreground">{t("releases.checksum")}</dt>
+												<dd className="m-0 truncate font-mono text-[12px]" title={release.sha256}>
+													{release.sha256}
+												</dd>
+											</dl>
+										</div>
+									</aside>
+								) : (
+									<aside>
+										<h2 className="m-0 text-[32px] leading-none font-medium tracking-[-0.03em] tabular-nums">
 											{release.version}
 										</h2>
-										<p className="mt-3 text-[14px] text-white/80">
+										<p className="mt-3 text-[14px] text-muted-foreground">
 											{t("releases.released")} {formatDate.format(new Date(release.date))}
 										</p>
-									</div>
-									<div className="flex flex-col gap-4">
-										<CtaLink
-											href={installerUrl(release.version)}
-											placement="releases"
-											properties={{ version: release.version }}
-											size="lg"
-											variant="primary"
-										>
-											<WindowsIcon />
-											{t("releases.download")}
-										</CtaLink>
-										<dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-xl bg-white/80 p-4 text-[13px] backdrop-blur-sm">
-											<dt className="text-muted-foreground">{t("releases.size")}</dt>
-											<dd className="m-0 tabular-nums">{formatSize(release.bytes)}</dd>
-											<dt className="text-muted-foreground">{t("releases.checksum")}</dt>
-											<dd className="m-0 truncate font-mono text-[12px]" title={release.sha256}>
-												{release.sha256}
-											</dd>
-										</dl>
-									</div>
-								</aside>
+									</aside>
+								)}
 								<div>
 									<p className="m-0 text-[clamp(20px,1.8vw,24px)] leading-[1.45] tracking-[-0.01em]">
 										{entry.lead}

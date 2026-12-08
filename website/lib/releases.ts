@@ -1,6 +1,12 @@
 /** The facts of each published release that do not change with the language; the text is in `messages` under `releases.entries`, in the same order. */
 export const RELEASES = [
 	{
+		version: "0.7.0",
+		date: "2026-12-08",
+		bytes: 7017147,
+		sha256: "0f4dc3b847b3188eb3160f22dbacdecf29b50bb3287ce09fd8c0edf58e2986d6",
+	},
+	{
 		version: "0.6.0",
 		date: "2026-11-23",
 		bytes: 6040572,

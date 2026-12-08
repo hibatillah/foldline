@@ -676,6 +676,62 @@
 		"signingLink": "Lihat langkahnya",
 		"entries": [
 			{
+				"lead": "Volume dan kecerahan selalu menjawab tombol yang ditekan, semua notifikasi masuk ke notch, dan kalender serta jendela pengaturan tampil lebih rapi.",
+				"groups": [
+					{
+						"h": "Baru",
+						"items": [
+							{
+								"t": "Volume dan kecerahan di batasnya",
+								"d": "Bilah level muncul lagi saat Anda menekan tombol di 0 atau 100, seperti flyout Windows sendiri, jadi Anda tahu tombolnya tidak macet."
+							},
+							{
+								"t": "Bilah level bisa diseret",
+								"d": "Seret bilah volume atau kecerahan di pil dengan penunjuk untuk mengatur levelnya."
+							},
+							{
+								"t": "Tampil di atas jendela layar penuh",
+								"d": "Volume dan kecerahan muncul bahkan di atas jendela maksimal atau layar penuh, selama Foldline menyembunyikan flyout Windows."
+							}
+						]
+					},
+					{
+						"h": "Berubah",
+						"items": [
+							{
+								"t": "Kalender yang pas dengan bulannya",
+								"d": "Judul bulan berada di atas dan halaman hanya setinggi minggu yang ditampilkan."
+							},
+							{
+								"t": "Sudut lebih lembut",
+								"d": "Pil dan banner-nya punya sudut yang lebih membulat."
+							}
+						]
+					},
+					{
+						"h": "Diperbaiki",
+						"items": [
+							{
+								"t": "Semua notifikasi di notch",
+								"d": "Notifikasi dari aplikasi yang oleh Windows dinamai dengan jalur berkas, seperti PowerShell, kini tampil di notch dan bukan sebagai banner Windows."
+							},
+							{
+								"t": "Tanpa kilatan kecerahan saat tombol volume",
+								"d": "Menekan tombol volume tidak lagi memunculkan bilah kecerahan sekilas lebih dulu."
+							},
+							{
+								"t": "Bilah samping pengaturan tembus pandang",
+								"d": "Bilah samping jendela pengaturan kembali tembus pandang."
+							},
+							{
+								"t": "Halaman statistik berhenti saat ditutup",
+								"d": "Halaman statistik tidak lagi terus mengambil sampel setelah Anda menutupnya."
+							}
+						]
+					}
+				]
+			},
+			{
 				"lead": "Rilis pertama dengan nama Foldline: gratis, open source di bawah GPL, dan tanpa akun sama sekali.",
 				"groups": [
 					{

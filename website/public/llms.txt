@@ -8,7 +8,7 @@ Foldline is licensed GPL-3.0-or-later. The name and logo are not under the code 
 
 - Price: free, with no paid tier, in-app purchase or advertising.
 - Platform: Windows 10 and 11, 64-bit. Windows only.
-- Latest version: 0.6.0, released 23 November 2026. Installer size 5.76 MB.
+- Latest version: 0.7.0, released 8 December 2026. Installer size 6.69 MB.
 - Pages: media, shelf, calendar, focus timer, todo, prayer times, weather, system stats, clipboard, device batteries. A page is what the open notch shows.
 - Activities in the collapsed pill (an activity is what the pill shows while something happens, then goes away): volume and brightness, battery, Bluetooth devices, microphone and camera in use, Caps Lock, Windows notifications, browser downloads.
 - Extensible: a contributor can add a page, an activity or a page's settings in its own folder and send a pull request.
