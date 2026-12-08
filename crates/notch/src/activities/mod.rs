@@ -12,6 +12,7 @@ mod level_drag;
 mod microphone;
 pub mod notifications;
 mod privacy;
+mod updated;
 mod volume;
 
 use crate::activity::Activity;
@@ -65,6 +66,7 @@ pub fn all() -> Vec<Box<dyn Activity>> {
         Box::new(caps_lock::CapsLockActivity::new()),
         Box::new(notifications::NotificationsActivity::new()),
         Box::new(downloads::DownloadsActivity::new()),
+        Box::new(updated::UpdatedActivity::new()),
     ]
 }
 

@@ -98,6 +98,9 @@ battery.low:
 clipboard.copied:
   en: "Copied"
   id: "Tersalin"
+updated.to_version:
+  en: "Updated to %{version}"
+  id: "Diperbarui ke %{version}"
 bluetooth.connected:
   en: "%{name} connected"
   id: "%{name} tersambung"
