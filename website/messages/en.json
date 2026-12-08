@@ -676,11 +676,15 @@
 		"signingLink": "See the steps",
 		"entries": [
 			{
-				"lead": "Volume and brightness always answer a key press, every notification comes to the notch, and the calendar and the settings window look tidier.",
+				"lead": "Foldline can now install its own updates, volume and brightness always answer a key press, and every notification comes to the notch.",
 				"groups": [
 					{
 						"h": "New",
 						"items": [
+							{
+								"t": "Install updates from the settings window",
+								"d": "Check for updates in About, then press Download: Foldline downloads the new version, checks it, installs it and restarts, and the pill says when it is done."
+							},
 							{
 								"t": "Volume and brightness at their limits",
 								"d": "The level bar shows again when you press a key at 0 or 100, like Windows' own flyout, so you can tell the key is not stuck."
