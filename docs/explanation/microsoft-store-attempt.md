@@ -42,7 +42,7 @@ Without the capability the switch would change nothing, and the Windows banner a
 The cost of GitHub only:
 
 - The exe and the installer are unsigned, so Windows SmartScreen shows "Windows protected your PC". Users click **More info**, then **Run anyway**.
-- There is no Store auto-update: people download a new release, or click **Check for updates** on the About page, which only compares versions and opens the release page.
+- There is no Store auto-update: people download a new release, or click **Check for updates** on the About page, which compares versions and, for a stable build, downloads and installs the newer installer itself.
 
 ## If trying again
 

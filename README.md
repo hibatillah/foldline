@@ -24,7 +24,7 @@ The steps by hand are in [add your own content](docs/how-to/add-your-content.md)
 Requirements: Windows 10 or 11, 64-bit (tested on Windows 11). The media page needs a player that appears in the Windows media controls.
 
 - **GitHub releases only:** each release holds the installer and the exe. Foldline is not on the Microsoft Store ([why](docs/explanation/microsoft-store-attempt.md)).
-- **Installer:** run `foldline-v<version>-windows-x64-setup.exe` from the GitHub releases. It is not code-signed, so Windows shows "Windows protected your PC" (SmartScreen): choose **More info**, then **Run anyway**. A stable installer offers **Start Foldline when Windows starts** (on by default). To update, click **Check for updates** on the settings window's About page (it compares your version with the latest release and, when one is newer, **Download** opens the release page), or run a newer installer, and it asks before replacing the installed copy. A pre-release (`1.1.0-beta.1`) installs beside every other copy and never replaces one. The rules are in [cut a release](docs/how-to/cut-a-release.md#updating).
+- **Installer:** run `foldline-v<version>-windows-x64-setup.exe` from the GitHub releases. It is not code-signed, so Windows shows "Windows protected your PC" (SmartScreen): choose **More info**, then **Run anyway**. A stable installer offers **Start Foldline when Windows starts** (on by default). To update, click **Check for updates** on the settings window's About page. It compares your version with the latest release and, when one is newer, **Download** fetches that release's installer from the project's GitHub releases, checks its SHA-256 against the release's checksum file, installs it silently and restarts Foldline, which then says "Updated to <version>". If the install fails, **Download** opens the release page instead. A pre-release build only opens the release page. You can also run a newer installer yourself, and it asks before replacing the installed copy. A pre-release (`1.1.0-beta.1`) installs beside every other copy and never replaces one. The rules are in [cut a release](docs/how-to/cut-a-release.md#updating).
 
 ## What it includes
 
@@ -41,7 +41,7 @@ Pages are what you see when the notch is open. The time sits in the header of ev
 - **Clipboard** (off until you add it): your last 7 copies, kept in memory only.
 - **Connected devices** (off until you add it): the battery of Bluetooth and 2.4 GHz receiver devices.
 
-Activities are what the collapsed pill shows while something happens. They cover volume and brightness, charger and battery, Bluetooth devices, microphone and camera in use, "Copied", Caps Lock, Windows notifications and browser downloads. In the collapsed pill the volume and brightness bars can be dragged to set the level (brightness only on a laptop panel). A notification card has Dismiss, Open and quick Reply buttons. What each activity watches is in [activities](docs/reference/activities.md), and how each page looks and behaves is in [design rules](docs/reference/design-rules.md).
+Activities are what the collapsed pill shows while something happens. They cover volume and brightness, charger and battery, Bluetooth devices, microphone and camera in use, "Copied", Caps Lock, Windows notifications, browser downloads and "Updated to <version>" once after an in-app update. In the collapsed pill the volume and brightness bars can be dragged to set the level (brightness only on a laptop panel). A notification card has Dismiss, Open and quick Reply buttons. What each activity watches is in [activities](docs/reference/activities.md), and how each page looks and behaves is in [design rules](docs/reference/design-rules.md).
 
 ## Use it
 
@@ -73,7 +73,7 @@ It is one run on one PC, and it did not cover music playback or live lyrics. The
 
 ## Privacy
 
-Nothing in the app contacts a Foldline server: no account, no sign-in, no analytics and no automatic update check. Settings, the todo list and the shelf stay in `%APPDATA%Foldline`. Data leaves your PC only when a feature needs it: the update check you click, lyric lookups, an iCal link you set, and the weather of a place you pick. The clipboard page, when switched on, keeps your last seven copies in memory only.
+Nothing in the app contacts a Foldline server: no account, no sign-in, no analytics and no automatic update check (it looks for a newer release only when you click the button). Settings, the todo list and the shelf stay in `%APPDATA%Foldline`. Data leaves your PC only when a feature needs it: the update check you click and, if you then click **Download**, the installer and its checksum from the project's GitHub release, lyric lookups, an iCal link you set, and the weather of a place you pick. The clipboard page, when switched on, keeps your last seven copies in memory only.
 
 The full policy, with what is sent to whom and how often, is on the website: [Privacy Policy](https://fold.hibatillah.com/privacy). The terms are at [Terms of Service](https://fold.hibatillah.com/terms).
 
