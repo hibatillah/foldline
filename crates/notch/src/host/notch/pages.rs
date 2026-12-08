@@ -19,12 +19,17 @@ impl Notch {
 
     pub fn activity_notified(&mut self, index: usize) {
         if index < self.activities.len() && self.activities[index].is_started {
-            self.with_activity(index, |activity, context| activity.on_notify(context));
+            self.with_activity_noting_level(index, |activity, context| activity.on_notify(context));
             self.flush();
         }
     }
 
+    /// Delivers `message` to every page and started activity, except a flyout show, which goes to one system HUD.
     pub fn system_message(&mut self, message: SystemMessage) {
+        if message == SystemMessage::FlyoutShown {
+            self.flyout_shown(false);
+            return;
+        }
         for index in 0..self.pages.len() {
             if self.page_list.is_enabled(index) {
                 self.with_page(index, |page, context| page.on_system_message(&message, context));
@@ -32,7 +37,9 @@ impl Notch {
         }
         for index in 0..self.activities.len() {
             if self.activities[index].is_started {
-                self.with_activity(index, |activity, context| activity.on_system_message(&message, context));
+                self.with_activity_noting_level(index, |activity, context| {
+                    activity.on_system_message(&message, context)
+                });
             }
         }
         self.flush();

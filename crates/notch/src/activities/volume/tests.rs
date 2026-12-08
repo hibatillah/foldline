@@ -84,8 +84,13 @@ fn an_open_notch_closes_for_a_volume_change_but_a_collapsed_one_does_not() {
 }
 
 #[test]
-fn volume_overrides_the_hiding_words() {
-    assert!(VolumeActivity::new().is_priority());
+fn volume_is_a_system_hud_that_overrides_the_hiding_words() {
+    assert!(VolumeActivity::new().is_system_hud());
+}
+
+#[test]
+fn volume_answers_the_flyout_shown_for_a_volume_key() {
+    assert!(VolumeActivity::new().answers_volume_keys());
 }
 
 #[test]
@@ -163,4 +168,18 @@ fn a_muted_output_keeps_its_header_cross_with_no_recent_change() {
     let activity = VolumeActivity::sample(0.3, true);
     assert!(activity.header_icon() == Some(Icon::VolumeMuted));
     assert_eq!(activity.header_status_width(), Some(Icon::VolumeMuted.size()));
+}
+
+#[test]
+fn the_flyout_shows_the_level_again_without_changing_it() {
+    let mut activity = VolumeActivity::sample(1.0, false);
+    assert_eq!(activity.accept_reported(1.0, false), Some(false), "a key at 100 % reports no change");
+    assert!(activity.repeats_on_flyout());
+    assert_eq!((activity.volume, activity.is_muted), (1.0, false));
+}
+
+#[test]
+fn the_flyout_shows_nothing_before_the_endpoint_gave_a_level() {
+    let activity = VolumeActivity::new();
+    assert!(!activity.repeats_on_flyout());
 }

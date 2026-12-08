@@ -23,7 +23,7 @@ use windows::{
 use self::header_indicator::{HeaderIndicator, INDICATOR_MILLISECONDS, INDICATOR_TIMER};
 use super::level_drag::{LevelPointer, closes_open_notch};
 use crate::{
-    activity::{Activity, FLASH_TIMER, Flash, Presence},
+    activity::{Activity, FLASH_TIMER, Flash, Presence, SystemMessage},
     gfx::{Canvas, Color, Point, Rect},
     log,
     page::{Context, Notifier, PointerEvent, TimerId},
@@ -102,6 +102,8 @@ pub struct VolumeActivity {
     listener: Option<Listener>,
     notifier: Option<Notifier>,
     volume: f32,
+    /// Whether the endpoint has given a level, so the flyout has something to show again.
+    has_level: bool,
     /// The level last sent to the endpoint, so a drag that stays on one value does not write it again.
     last_written_level: Option<f32>,
     is_muted: bool,
@@ -118,6 +120,7 @@ impl VolumeActivity {
             listener: None,
             notifier: None,
             volume: 0.0,
+            has_level: false,
             last_written_level: None,
             is_muted: false,
             flash: Flash::default(),
@@ -131,6 +134,7 @@ impl VolumeActivity {
     pub fn sample(volume: f32, is_muted: bool) -> Self {
         let mut activity = Self::new();
         (activity.volume, activity.is_muted, activity.flash) = (volume, is_muted, Flash::visible());
+        activity.has_level = true;
         activity
     }
 
@@ -146,6 +150,7 @@ impl VolumeActivity {
         self.is_muted = unsafe { endpoint.GetMute() }.is_ok_and(|muted| muted.as_bool());
         if let Ok(volume) = unsafe { endpoint.GetMasterVolumeLevelScalar() } {
             self.volume = volume;
+            self.has_level = true;
         }
         let callback: IAudioEndpointVolumeCallback = VolumeCallback { shared: self.shared.clone(), notifier }.into();
         unsafe { endpoint.RegisterControlChangeNotify(&callback)? };
@@ -194,8 +199,27 @@ impl VolumeActivity {
         }
         let changed = volume != self.volume || is_muted != self.is_muted;
         (self.volume, self.is_muted) = (volume, is_muted);
+        self.has_level = true;
         self.last_written_level = None;
         Some(changed)
+    }
+
+    /// Whether the flyout of a key pressed at the limit shows the level again: only once the endpoint gave a level.
+    fn repeats_on_flyout(&self) -> bool {
+        self.has_level
+    }
+
+    /// Shows the level bar for a fresh duration (one flash timer), the header icon while open, and collapses an open
+    /// notch when `changed`.
+    fn announce(&mut self, changed: bool, context: &mut Context) {
+        self.flash.show(context, SHOW_MILLISECONDS);
+        if changed && self.header_indicator.on_change(self.is_open) {
+            context.set_timer(INDICATOR_TIMER, INDICATOR_MILLISECONDS);
+            context.request_repaint();
+        }
+        if closes_open_notch(self.is_open, changed) {
+            context.request_close();
+        }
     }
 
     fn listen(&mut self, notifier: Notifier) -> Result<()> {
@@ -246,7 +270,11 @@ impl Activity for VolumeActivity {
         }
     }
 
-    fn is_priority(&self) -> bool {
+    fn is_system_hud(&self) -> bool {
+        true
+    }
+
+    fn answers_volume_keys(&self) -> bool {
         true
     }
 
@@ -330,14 +358,13 @@ impl Activity for VolumeActivity {
         if let Some((volume, is_muted)) = level
             && let Some(changed) = self.accept_reported(volume, is_muted)
         {
-            self.flash.show(context, SHOW_MILLISECONDS);
-            if changed && self.header_indicator.on_change(self.is_open) {
-                context.set_timer(INDICATOR_TIMER, INDICATOR_MILLISECONDS);
-                context.request_repaint();
-            }
-            if closes_open_notch(self.is_open, changed) {
-                context.request_close();
-            }
+            self.announce(changed, context);
+        }
+    }
+
+    fn on_system_message(&mut self, message: &SystemMessage, context: &mut Context) {
+        if *message == SystemMessage::FlyoutShown && self.repeats_on_flyout() {
+            self.announce(true, context);
         }
     }
 }

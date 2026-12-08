@@ -108,7 +108,7 @@ fn allows(showing: Showing, has_activity: bool, is_playing: bool, has_lyrics: bo
     }
 }
 
-/// What the collapsed notch has to show besides a priority activity.
+/// What the collapsed notch has to show besides a system HUD.
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Collapsed {
     /// A short message or a banner; a lasting mark (muted, Caps Lock, a privacy dot) is state and does not count.
@@ -117,10 +117,10 @@ pub(super) struct Collapsed {
     pub(super) has_lyrics: bool,
 }
 
-/// Whether a priority activity's level message (volume, brightness, a mute toggle) shows where the word or hide-when-idle would hide it: only while
+/// Whether a system HUD's level message (volume, brightness, a mute toggle) shows where the word or hide-when-idle would hide it: only while
 /// the notch replaces Windows' own flyout, and never over a screenshot overlay.
-pub(super) fn priority_shows(mode: ScreenMode, replaces_windows_flyout: bool, has_priority_presence: bool) -> bool {
-    has_priority_presence && replaces_windows_flyout && mode != ScreenMode::Capture
+pub(super) fn system_hud_shows(mode: ScreenMode, replaces_windows_flyout: bool, has_system_hud_presence: bool) -> bool {
+    has_system_hud_presence && replaces_windows_flyout && mode != ScreenMode::Capture
 }
 
 /// Whether the user's pin shows the notch where the word or hide-when-idle would hide it; never over a screenshot
@@ -129,10 +129,10 @@ pub(super) fn pin_shows(mode: ScreenMode, is_pinned: bool) -> bool {
     is_pinned && mode != ScreenMode::Capture
 }
 
-/// Whether the window goes off screen: the word `hidden` or a screenshot overlay, unless a priority activity or the
+/// Whether the window goes off screen: the word `hidden` or a screenshot overlay, unless a system HUD or the
 /// pin shows it.
-pub(super) fn suppresses(showing: Option<Showing>, priority_shows: bool, pin_shows: bool) -> bool {
-    showing == Some(Showing::Hidden) && !priority_shows && !pin_shows
+pub(super) fn suppresses(showing: Option<Showing>, system_hud_shows: bool, pin_shows: bool) -> bool {
+    showing == Some(Showing::Hidden) && !system_hud_shows && !pin_shows
 }
 
 /// Whether the notch stays on screen (is not suppressed) in front of a window in `mode`.
@@ -141,11 +141,11 @@ pub(super) fn stays_on_screen(
     maximized: Showing,
     fullscreen: Showing,
     replaces_windows_flyout: bool,
-    has_priority_presence: bool,
+    has_system_hud_presence: bool,
     is_pinned: bool,
 ) -> bool {
-    let priority = priority_shows(mode, replaces_windows_flyout, has_priority_presence);
-    !suppresses(showing_for(mode, maximized, fullscreen), priority, pin_shows(mode, is_pinned))
+    let system_hud = system_hud_shows(mode, replaces_windows_flyout, has_system_hud_presence);
+    !suppresses(showing_for(mode, maximized, fullscreen), system_hud, pin_shows(mode, is_pinned))
 }
 
 /// Whether the collapsed notch shrinks to the strip; `None` is a regular window, where hide-when-idle decides.
@@ -153,10 +153,10 @@ pub(super) fn hides_to_strip(
     showing: Option<Showing>,
     hides_when_idle: bool,
     collapsed: Collapsed,
-    priority_shows: bool,
+    system_hud_shows: bool,
     pin_shows: bool,
 ) -> bool {
-    if priority_shows || pin_shows {
+    if system_hud_shows || pin_shows {
         return false;
     }
     match showing {
@@ -314,24 +314,24 @@ mod tests {
         [Showing::Hidden, Showing::ActivitiesOnly, Showing::MusicWithLyrics, Showing::Music];
 
     /// Whether an idle, unpinned notch with hide-when-idle on is on screen at full size.
-    fn is_shown(mode: ScreenMode, word: Showing, replaces_windows_flyout: bool, has_priority_presence: bool) -> bool {
-        is_shown_with(mode, word, true, replaces_windows_flyout && has_priority_presence, false)
+    fn is_shown(mode: ScreenMode, word: Showing, replaces_windows_flyout: bool, has_system_hud_presence: bool) -> bool {
+        is_shown_with(mode, word, true, replaces_windows_flyout && has_system_hud_presence, false)
     }
 
-    /// Whether an idle notch is on screen at full size, with the flyout replaced when `has_priority_presence`.
+    /// Whether an idle notch is on screen at full size, with the flyout replaced when `has_system_hud_presence`.
     fn is_shown_with(
         mode: ScreenMode,
         word: Showing,
         hides_when_idle: bool,
-        has_priority_presence: bool,
+        has_system_hud_presence: bool,
         is_pinned: bool,
     ) -> bool {
         let showing = showing_for(mode, word, word);
-        let priority = priority_shows(mode, true, has_priority_presence);
+        let system_hud = system_hud_shows(mode, true, has_system_hud_presence);
         let pinned = pin_shows(mode, is_pinned);
-        let is_on_screen = stays_on_screen(mode, word, word, true, has_priority_presence, is_pinned);
-        assert_eq!(is_on_screen, !suppresses(showing, priority, pinned), "the two suppression paths agree");
-        is_on_screen && !hides_to_strip(showing, hides_when_idle, Collapsed::default(), priority, pinned)
+        let is_on_screen = stays_on_screen(mode, word, word, true, has_system_hud_presence, is_pinned);
+        assert_eq!(is_on_screen, !suppresses(showing, system_hud, pinned), "the two suppression paths agree");
+        is_on_screen && !hides_to_strip(showing, hides_when_idle, Collapsed::default(), system_hud, pinned)
     }
 
     #[test]
@@ -351,9 +351,9 @@ mod tests {
     #[test]
     fn a_pinned_notch_is_hidden_during_a_screenshot_overlay() {
         for word in EVERY_WORD {
-            for has_priority_presence in [false, true] {
-                assert!(!stays_on_screen(ScreenMode::Capture, word, word, true, has_priority_presence, true));
-                assert!(!is_shown_with(ScreenMode::Capture, word, false, has_priority_presence, true));
+            for has_system_hud_presence in [false, true] {
+                assert!(!stays_on_screen(ScreenMode::Capture, word, word, true, has_system_hud_presence, true));
+                assert!(!is_shown_with(ScreenMode::Capture, word, false, has_system_hud_presence, true));
             }
         }
         assert!(!pin_shows(ScreenMode::Capture, true));
@@ -380,10 +380,10 @@ mod tests {
     }
 
     #[test]
-    fn a_priority_activity_shows_over_every_word_and_mode_except_a_screenshot_only_while_the_flyout_is_replaced() {
+    fn a_system_hud_shows_over_every_word_and_mode_except_a_screenshot_only_while_the_flyout_is_replaced() {
         for mode in EVERY_MODE {
             for word in EVERY_WORD {
-                let shown_without_priority = is_shown(mode, word, true, false);
+                let shown_without_system_hud = is_shown(mode, word, true, false);
                 assert_eq!(
                     is_shown(mode, word, true, true),
                     mode != ScreenMode::Capture,
@@ -391,31 +391,31 @@ mod tests {
                 );
                 assert_eq!(
                     is_shown(mode, word, false, true),
-                    shown_without_priority,
+                    shown_without_system_hud,
                     "{word:?} over {mode:?} with Windows' flyout: the word applies"
                 );
-                let expected_without_priority =
+                let expected_without_system_hud =
                     mode != ScreenMode::Capture && word == Showing::Music && mode != ScreenMode::Normal;
-                assert_eq!(shown_without_priority, expected_without_priority, "{word:?} over {mode:?} idle");
+                assert_eq!(shown_without_system_hud, expected_without_system_hud, "{word:?} over {mode:?} idle");
             }
         }
     }
 
     #[test]
-    fn hidden_suppresses_the_window_until_a_priority_activity_shows_but_the_screenshot_overlay_always_does() {
+    fn hidden_suppresses_the_window_until_a_system_hud_shows_but_the_screenshot_overlay_always_does() {
         for mode in [ScreenMode::Maximized, ScreenMode::Fullscreen] {
             let showing = showing_for(mode, Showing::Hidden, Showing::Hidden);
-            assert!(suppresses(showing, priority_shows(mode, true, false), false));
-            assert!(!suppresses(showing, priority_shows(mode, true, true), false));
-            assert!(suppresses(showing, priority_shows(mode, false, true), false));
+            assert!(suppresses(showing, system_hud_shows(mode, true, false), false));
+            assert!(!suppresses(showing, system_hud_shows(mode, true, true), false));
+            assert!(suppresses(showing, system_hud_shows(mode, false, true), false));
         }
         let capture = showing_for(ScreenMode::Capture, Showing::Music, Showing::Music);
-        assert!(suppresses(capture, priority_shows(ScreenMode::Capture, true, true), false));
+        assert!(suppresses(capture, system_hud_shows(ScreenMode::Capture, true, true), false));
         assert!(!suppresses(None, false, false), "a regular window never suppresses");
     }
 
     #[test]
-    fn the_notch_stays_on_screen_over_a_hidden_window_only_with_a_priority_presence_and_never_over_a_screenshot() {
+    fn the_notch_stays_on_screen_over_a_hidden_window_only_with_a_system_hud_presence_and_never_over_a_screenshot() {
         let hidden = Showing::Hidden;
         assert!(!stays_on_screen(ScreenMode::Fullscreen, Showing::Music, hidden, true, false, false));
         assert!(stays_on_screen(ScreenMode::Fullscreen, Showing::Music, hidden, true, true, false));

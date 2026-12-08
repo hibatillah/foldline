@@ -74,6 +74,11 @@ impl BrightnessActivity {
         true
     }
 
+    /// Whether the flyout of a key pressed at the limit shows the level again: only once Windows has reported one.
+    fn repeats_on_flyout(&self) -> bool {
+        self.last_value.is_some()
+    }
+
     fn write_pending(&mut self, context: &mut Context) {
         let (pending_percent, must_kill_timer) = self.pending.take();
         if must_kill_timer {
@@ -112,7 +117,7 @@ impl Activity for BrightnessActivity {
         "brightness"
     }
 
-    fn is_priority(&self) -> bool {
+    fn is_system_hud(&self) -> bool {
         true
     }
 
@@ -166,8 +171,15 @@ impl Activity for BrightnessActivity {
     }
 
     fn on_system_message(&mut self, message: &SystemMessage, context: &mut Context) {
-        let SystemMessage::PowerSettingChanged { setting, value } = message else { return };
-        if *setting == BRIGHTNESS_SETTING && self.accept_reported(*value) {
+        let is_announced = match message {
+            SystemMessage::PowerSettingChanged { setting, value } => {
+                *setting == BRIGHTNESS_SETTING && self.accept_reported(*value)
+            }
+            SystemMessage::FlyoutShown => self.repeats_on_flyout(),
+            SystemMessage::ClipboardChanged => false,
+        };
+        if is_announced {
+            // Showing again re-arms the one flash timer, so a change followed by the flyout keeps a single message.
             self.flash.show(context, SHOW_MILLISECONDS);
             if closes_open_notch(self.is_open, true) {
                 context.request_close();
@@ -229,6 +241,22 @@ mod tests {
         activity.fraction = 0.514;
         assert!(activity.accept_reported(51));
         assert_eq!(activity.fraction, 0.514);
+    }
+
+    #[test]
+    fn the_flyout_shows_the_level_again_without_changing_it() {
+        let mut activity = BrightnessActivity::new();
+        activity.accept_reported(90);
+        assert!(activity.accept_reported(100));
+        assert!(!activity.accept_reported(100), "a key at 100 % reports the same level");
+        assert!(activity.repeats_on_flyout());
+        assert_eq!((activity.last_value, activity.percent()), (Some(100), 100));
+    }
+
+    #[test]
+    fn the_flyout_shows_nothing_before_any_level_was_reported() {
+        let activity = BrightnessActivity::new();
+        assert!(!activity.repeats_on_flyout());
     }
 
     #[test]

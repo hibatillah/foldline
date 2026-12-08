@@ -25,6 +25,7 @@ use crate::{
 };
 use animation::{FrameTimer, Springs};
 use badge_pointer::BadgePointer;
+use flyout_target::FlyoutTarget;
 use header_row::HeaderMarks;
 use hiding::HidingState;
 use keyboard::KeyboardState;
@@ -42,6 +43,7 @@ use transient_pointer::TransientPointer;
 
 mod animation;
 mod badge_pointer;
+mod flyout_target;
 mod header_row;
 mod hiding;
 mod input;
@@ -101,6 +103,8 @@ const LOCATION_SETTLE_TIMER_ID: usize = 11;
 const PAUSE_TIMER_ID: usize = 12;
 /// One-shot: ends a timed snooze; armed only while one runs.
 const SNOOZE_TIMER_ID: usize = 13;
+/// One-shot: a flyout press with no clear system HUD waits this long for a late level change.
+const FLYOUT_WAIT_TIMER_ID: usize = 14;
 const LAST_PAGE_SETTING: &str = "navigation.page";
 const PAGE_ORDER_SETTING: &str = "navigation.order";
 const PAGES_OFF_SETTING: &str = "navigation.disabled";
@@ -137,6 +141,7 @@ pub(super) struct Notch {
     pages: Vec<Box<dyn Page>>,
     activities: Vec<ActivitySlot>,
     presences: ShownPresences,
+    flyout_target: FlyoutTarget,
     resting_row: RestingRow,
     header_marks: HeaderMarks,
     resting_index: Option<usize>,
@@ -221,6 +226,7 @@ impl Notch {
             pages,
             activities,
             presences: ShownPresences::default(),
+            flyout_target: FlyoutTarget::default(),
             resting_row: RestingRow::default(),
             header_marks: HeaderMarks::default(),
             resting_index: None,

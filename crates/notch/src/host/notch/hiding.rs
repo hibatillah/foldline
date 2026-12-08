@@ -83,17 +83,17 @@ impl Notch {
             self.current_showing(),
             self.hiding.hides_when_idle,
             collapsed,
-            self.priority_shows(),
+            self.system_hud_shows(),
             visibility::pin_shows(self.hiding.screen_mode, self.open.is_pinned),
         )
     }
 
-    /// A priority activity's level message (a volume or brightness change, a mute toggle) overrides the word now; the lasting muted badge does not.
-    fn priority_shows(&self) -> bool {
-        visibility::priority_shows(
+    /// A system HUD's level message (a volume or brightness change, a mute toggle) overrides the word now; the lasting muted badge does not.
+    fn system_hud_shows(&self) -> bool {
+        visibility::system_hud_shows(
             self.hiding.screen_mode,
             self.hiding.replaces_windows_flyout,
-            self.presences.has_priority,
+            self.presences.has_system_hud,
         )
     }
 
@@ -102,7 +102,7 @@ impl Notch {
         visibility::showing_for(self.hiding.screen_mode, self.hiding.maximized_showing, self.hiding.fullscreen_showing)
     }
 
-    /// Under the word `hidden` the pointer never opens the notch, even while a priority activity shows it.
+    /// Under the word `hidden` the pointer never opens the notch, even while a system HUD shows it.
     pub(super) fn opens_on_pointer(&self) -> bool {
         self.current_showing() != Some(Showing::Hidden)
             && visibility::opens_on_pointer(
@@ -132,7 +132,7 @@ impl Notch {
             self.hiding.maximized_showing,
             self.hiding.fullscreen_showing,
             self.hiding.replaces_windows_flyout,
-            self.presences.has_priority,
+            self.presences.has_system_hud,
             self.open.is_pinned,
         )
     }

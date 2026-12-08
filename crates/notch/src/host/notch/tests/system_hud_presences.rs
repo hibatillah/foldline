@@ -1,16 +1,17 @@
-//! Volume and brightness (priority activities) over windows that hide the notch.
+//! Volume and brightness (system HUDs) over windows that hide the notch.
 
 use super::*;
+use crate::activity::SystemMessage;
 
-/// A stand-in for the volume or brightness activity: a priority activity whose presence a test sets.
-struct PriorityLevel(Rc<Cell<Option<Presence>>>);
+/// A stand-in for the volume or brightness activity: a system HUD whose presence a test sets.
+struct SystemHudLevel(Rc<Cell<Option<Presence>>>);
 
-impl Activity for PriorityLevel {
+impl Activity for SystemHudLevel {
     fn id(&self) -> &'static str {
-        "priority_level"
+        "system_hud_level"
     }
 
-    fn is_priority(&self) -> bool {
+    fn is_system_hud(&self) -> bool {
         true
     }
 
@@ -21,12 +22,12 @@ impl Activity for PriorityLevel {
     fn draw(&self, _canvas: &Canvas, _area: Rect, _opacity: f32) {}
 }
 
-fn priority_rig() -> (Notch, Rc<Cell<Option<Presence>>>) {
+fn system_hud_rig() -> (Notch, Rc<Cell<Option<Presence>>>) {
     let presence = Rc::new(Cell::new(None));
     let mut notch = configured_rig(
         SampleOptions::default(),
         Settings::at(None),
-        vec![Box::new(PriorityLevel(presence.clone())), Box::new(Mark::showing(None).0)],
+        vec![Box::new(SystemHudLevel(presence.clone())), Box::new(Mark::showing(None).0)],
     );
     for slot in &mut notch.activities {
         slot.is_started = true;
@@ -40,7 +41,7 @@ const MUTED_BADGE: Presence = Presence::Badge { width: 16.0 };
 
 #[test]
 fn a_volume_change_shows_over_a_hidden_full_screen_window_and_the_window_hides_again_after_it() {
-    let (mut notch, level) = priority_rig();
+    let (mut notch, level) = system_hud_rig();
     notch.hiding.fullscreen_showing = Showing::Hidden;
     notch.set_screen_mode(ScreenMode::Fullscreen);
     assert!(notch.is_suppressed());
@@ -57,7 +58,7 @@ fn a_volume_change_shows_over_a_hidden_full_screen_window_and_the_window_hides_a
 
 #[test]
 fn with_windows_own_flyout_back_a_volume_change_follows_the_word() {
-    let (mut notch, level) = priority_rig();
+    let (mut notch, level) = system_hud_rig();
     notch.hiding.replaces_windows_flyout = false;
     notch.hiding.fullscreen_showing = Showing::Hidden;
     notch.set_screen_mode(ScreenMode::Fullscreen);
@@ -74,7 +75,7 @@ fn with_windows_own_flyout_back_a_volume_change_follows_the_word() {
 
 #[test]
 fn a_volume_change_never_shows_over_a_screenshot_overlay() {
-    let (mut notch, level) = priority_rig();
+    let (mut notch, level) = system_hud_rig();
     notch.set_screen_mode(ScreenMode::Capture);
     level.set(Some(LEVEL));
     notch.flush();
@@ -83,10 +84,10 @@ fn a_volume_change_never_shows_over_a_screenshot_overlay() {
 
 #[test]
 fn the_muted_badge_alone_follows_every_hiding_word_and_hide_when_idle() {
-    let (mut notch, level) = priority_rig();
+    let (mut notch, level) = system_hud_rig();
     level.set(Some(MUTED_BADGE));
     notch.flush();
-    assert!(!notch.presences.has_priority, "a lasting badge is not on demand");
+    assert!(!notch.presences.has_system_hud, "a lasting badge is not on demand");
     for (mode, showing) in super::hiding_rules::hiding_in_every_mode(&mut notch) {
         notch.hiding.maximized_showing = showing;
         notch.hiding.fullscreen_showing = showing;
@@ -99,7 +100,7 @@ fn the_muted_badge_alone_follows_every_hiding_word_and_hide_when_idle() {
 
 #[test]
 fn a_mute_toggle_shows_its_level_over_a_hiding_word_and_the_pill_hides_again_while_still_muted() {
-    let (mut notch, level) = priority_rig();
+    let (mut notch, level) = system_hud_rig();
     level.set(Some(MUTED_BADGE));
     for (mode, showing) in super::hiding_rules::hiding_in_every_mode(&mut notch) {
         notch.hiding.maximized_showing = showing;
@@ -115,8 +116,8 @@ fn a_mute_toggle_shows_its_level_over_a_hiding_word_and_the_pill_hides_again_whi
 }
 
 #[test]
-fn the_windows_volume_popup_switch_decides_whether_priority_activities_override_the_word() {
-    let file = SettingsFile::new("priority-flag");
+fn the_windows_volume_popup_switch_decides_whether_system_huds_override_the_word() {
+    let file = SettingsFile::new("system-hud-flag");
     let mut settings = file.load();
     assert!(HidingState::read(&settings).replaces_windows_flyout, "on by default");
     let mut hiding = HidingState::read(&settings);
@@ -131,13 +132,13 @@ fn an_ordinary_activity_with_a_lasting_badge_keeps_a_hidden_full_screen_window_s
     notch.hiding.fullscreen_showing = Showing::Hidden;
     notch.set_screen_mode(ScreenMode::Fullscreen);
     notch.flush();
-    assert!(!notch.presences.has_priority);
+    assert!(!notch.presences.has_system_hud);
     assert!(notch.is_suppressed());
 }
 
 #[test]
-fn a_switched_off_priority_activity_does_not_override_the_word() {
-    let (mut notch, level) = priority_rig();
+fn a_switched_off_system_hud_does_not_override_the_word() {
+    let (mut notch, level) = system_hud_rig();
     notch.activities[0].is_enabled = false;
     notch.hiding.fullscreen_showing = Showing::Hidden;
     notch.set_screen_mode(ScreenMode::Fullscreen);
@@ -148,7 +149,7 @@ fn a_switched_off_priority_activity_does_not_override_the_word() {
 
 #[test]
 fn a_hidden_full_screen_window_coming_to_the_front_while_muted_leaves_the_notch_away_until_a_level_shows() {
-    let (mut notch, level) = priority_rig();
+    let (mut notch, level) = system_hud_rig();
     notch.hiding.fullscreen_showing = Showing::Hidden;
     assert!(!notch.stays_on_screen_in(ScreenMode::Fullscreen), "with nothing up the notch steps away");
     level.set(Some(MUTED_BADGE));
@@ -192,7 +193,7 @@ fn banner_rig() -> (Notch, Shared, Rc<Cell<bool>>, Shared) {
     let mut notch = configured_rig(
         SampleOptions::default(),
         Settings::at(None),
-        vec![Box::new(PriorityLevel(level.clone())), Box::new(DismissibleBanner(banner.clone())), Box::new(ordinary)],
+        vec![Box::new(SystemHudLevel(level.clone())), Box::new(DismissibleBanner(banner.clone())), Box::new(ordinary)],
     );
     for slot in &mut notch.activities {
         slot.is_started = true;
@@ -203,7 +204,7 @@ fn banner_rig() -> (Notch, Shared, Rc<Cell<bool>>, Shared) {
 }
 
 #[test]
-fn a_priority_presence_brings_down_a_showing_banner_and_the_banner_does_not_return() {
+fn a_system_hud_presence_brings_down_a_showing_banner_and_the_banner_does_not_return() {
     let (mut notch, level, banner, _) = banner_rig();
     assert!(notch.presences.banner.is_some(), "the banner shows first");
     level.set(Some(LEVEL));
@@ -236,13 +237,13 @@ fn a_muted_badge_does_not_bring_down_a_banner() {
 }
 
 #[test]
-fn a_priority_level_brings_down_a_download_banner_and_the_running_badge_stays() {
+fn a_system_hud_level_brings_down_a_download_banner_and_the_running_badge_stays() {
     let level = Rc::new(Cell::new(None));
     let fonts = Fonts::new(SCALE).unwrap();
     let mut notch = configured_rig(
         SampleOptions::default(),
         Settings::at(None),
-        vec![Box::new(PriorityLevel(level.clone())), crate::activities::sample_download_started(&fonts)],
+        vec![Box::new(SystemHudLevel(level.clone())), crate::activities::sample_download_started(&fonts)],
     );
     for slot in &mut notch.activities {
         slot.is_started = true;
@@ -257,4 +258,66 @@ fn a_priority_level_brings_down_a_download_banner_and_the_running_badge_stays() 
     notch.flush();
     assert!(notch.presences.banner.is_none(), "the banner does not return after the level ends");
     assert_eq!(notch.activities[1].activity.presence(), Some(Presence::Badge { width: Icon::Download.size() }));
+}
+
+/// A stand-in system HUD that counts the flyout shows it hears and shows its level at each one.
+struct FlyoutListener {
+    shows_heard: Rc<Cell<u32>>,
+    presence: Option<Presence>,
+}
+
+impl Activity for FlyoutListener {
+    fn id(&self) -> &'static str {
+        "flyout_listener"
+    }
+
+    fn is_system_hud(&self) -> bool {
+        true
+    }
+
+    fn answers_volume_keys(&self) -> bool {
+        true
+    }
+
+    fn presence(&self) -> Option<Presence> {
+        self.presence
+    }
+
+    fn on_system_message(&mut self, message: &SystemMessage, _context: &mut Context) {
+        if *message == SystemMessage::FlyoutShown {
+            self.shows_heard.set(self.shows_heard.get() + 1);
+            self.presence = Some(LEVEL);
+        }
+    }
+
+    fn draw(&self, _canvas: &Canvas, _area: Rect, _opacity: f32) {}
+}
+
+/// The notch with one flyout listener, started or not, and the count of shows it heard.
+fn flyout_rig(is_started: bool) -> (Notch, Rc<Cell<u32>>) {
+    let shows_heard = Rc::new(Cell::new(0));
+    let mut notch = configured_rig(
+        SampleOptions::default(),
+        Settings::at(None),
+        vec![Box::new(FlyoutListener { shows_heard: shows_heard.clone(), presence: None })],
+    );
+    notch.activities[0].is_started = is_started;
+    settle(&mut notch);
+    (notch, shows_heard)
+}
+
+#[test]
+fn every_windows_flyout_press_with_a_volume_key_down_reaches_the_started_volume_hud_and_its_level_shows() {
+    let (mut notch, shows_heard) = flyout_rig(true);
+    notch.flyout_shown(true);
+    notch.flyout_shown(true);
+    assert_eq!(shows_heard.get(), 2, "each press is one message, none merged");
+    assert_eq!(notch.presences.transients.len(), 1, "the level shows although nothing changed");
+}
+
+#[test]
+fn a_windows_flyout_show_does_not_reach_a_stopped_system_hud() {
+    let (mut notch, shows_heard) = flyout_rig(false);
+    notch.flyout_shown(true);
+    assert_eq!(shows_heard.get(), 0);
 }

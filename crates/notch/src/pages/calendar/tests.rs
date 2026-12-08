@@ -46,12 +46,34 @@ fn a_day_picked_in_an_earlier_month_is_forgotten() {
 }
 
 #[test]
-fn the_page_is_the_viewport_high_and_taller_only_for_a_six_row_month() {
+fn the_month_page_is_as_high_as_its_grid_and_its_events_viewport_is_the_page() {
     let fonts = Fonts::new(1.0).unwrap();
-    let page = CalendarPage::sample(&fonts);
-    assert_eq!(page.sizes().expanded.height, content_height(page.grid.rows(), page.view));
-    assert!(page.sizes().expanded.height >= geometry::MONTH_VIEWPORT_HEIGHT);
-    assert_eq!(page.sizes().expanded.width, EXPANDED_WIDTH);
+    // February 2027 has four rows, December 2026 five and August 2026 six (Monday first).
+    for (year, month, rows, height) in [(2027, 2, 4, 130.0), (2026, 12, 5, 150.0), (2026, 8, 6, 170.0)] {
+        let page = CalendarPage::sample_on(&fonts, dates::days_from_civil(year, month, 10));
+        assert_eq!(page.grid.rows(), rows, "{year}-{month}");
+        assert_eq!(page.sizes().expanded.height, height, "{rows} rows");
+        assert_eq!(page.viewport_height(), page.sizes().expanded.height, "{rows} rows");
+        assert_eq!(page.sizes().expanded.width, EXPANDED_WIDTH);
+    }
+}
+
+#[test]
+fn the_scroll_offset_is_clamped_when_the_month_changes_to_a_taller_viewport_or_a_shorter_list() {
+    let fonts = Fonts::new(1.0).unwrap();
+    let mut page = CalendarPage::sample_on(&fonts, dates::days_from_civil(2027, 2, 10));
+    page.agenda.rows = (0..9)
+        .map(|index| agenda::Row { occurrence: page.agenda.rows[0].occurrence.clone(), time: format!("{index}") })
+        .collect();
+    let short_limit = geometry::max_scroll(9, page.viewport_height());
+    page.scroll.scroll_by(1000.0, short_limit);
+    assert_eq!(page.scroll.value(), short_limit);
+    page.today = dates::days_from_civil(2026, 8, 10);
+    page.grid = page.view.grid_of(page.today);
+    page.scroll.clamp_to(geometry::max_scroll(9, page.viewport_height()));
+    assert!(page.viewport_height() > 130.0);
+    assert_eq!(page.scroll.value(), geometry::max_scroll(9, 170.0));
+    assert!(page.scroll.value() < short_limit);
 }
 
 #[test]
@@ -77,13 +99,13 @@ fn the_empty_day_message_names_the_selected_weekday_and_date_and_follows_the_pic
 }
 
 #[test]
-fn only_a_list_of_more_than_four_cards_claims_the_wheel_in_the_month_view() {
+fn only_a_list_taller_than_the_page_claims_the_wheel_in_the_month_view() {
     let fonts = Fonts::new(1.0).unwrap();
     let mut page = CalendarPage::sample(&fonts);
     let bounds = Rect::new(0.0, 0.0, EXPANDED_WIDTH, content_height(page.grid.rows(), page.view));
     let frame = Frame { bounds, expansion: 1.0, expanded: Size::new(EXPANDED_WIDTH, bounds.height()), lead_gap: 0.0 };
     let inside = Point::new(bounds.right - 20.0, bounds.bottom - 20.0);
-    assert!(!page.claims_scroll(inside, &frame), "three events fit the viewport");
+    assert!(!page.claims_scroll(inside, &frame), "three events fit the page");
     page.agenda.rows = (0..9)
         .map(|index| agenda::Row { occurrence: page.agenda.rows[0].occurrence.clone(), time: format!("{index}") })
         .collect();

@@ -14,13 +14,13 @@ pub(super) struct ShownPresences {
     /// The banner's owner, width and height.
     pub(super) banner: Option<(Source, f32, f32)>,
     pub(super) badges: Vec<(Source, f32)>,
-    /// Whether a priority activity (`Activity::is_priority`) shows a transient level, which can override the hiding word.
-    pub(super) has_priority: bool,
+    /// Whether a system HUD (`Activity::is_system_hud`) shows a transient level, which can override the hiding word.
+    pub(super) has_system_hud: bool,
 }
 
 impl Notch {
     pub(super) fn refresh_presences(&mut self) -> bool {
-        self.dismiss_banners_for_priority();
+        self.dismiss_banners_for_system_hud();
         self.drop_snoozed_notices();
         let mut transients = Vec::new();
         let mut badges = Vec::new();
@@ -33,9 +33,9 @@ impl Notch {
             .enumerate()
             .filter(|(_, slot)| slot.is_showing())
             .map(|(index, slot)| (Source::Activity(index), slot.activity.presence()));
-        let has_priority = self.activities.iter().any(|slot| {
+        let has_system_hud = self.activities.iter().any(|slot| {
             slot.is_showing()
-                && slot.activity.is_priority()
+                && slot.activity.is_system_hud()
                 && matches!(slot.activity.presence(), Some(Presence::Transient { .. }))
         });
         let page_presences = self
@@ -92,7 +92,7 @@ impl Notch {
             || after != self.resting_row.dots
             || claimed != self.resting_row.claimed_group
             || uses_short_badges != self.resting_row.uses_short_badges
-            || has_priority != self.presences.has_priority;
+            || has_system_hud != self.presences.has_system_hud;
         if shown != self.presences.transients || badges != self.presences.badges || banner != self.presences.banner {
             let ids = |sources: &[(Source, f32)]| sources.iter().map(|&(source, _)| self.source_id(source)).collect();
             let (transient_ids, badge_ids): (Vec<_>, Vec<_>) = (ids(&shown), ids(&badges));
@@ -106,19 +106,19 @@ impl Notch {
         self.presences.banner = banner;
         self.presences.transients = shown;
         self.presences.badges = badges;
-        self.presences.has_priority = has_priority;
+        self.presences.has_system_hud = has_system_hud;
         changed
     }
 
-    /// A priority transient (a volume or brightness level) brings down every activity banner at once; a lasting muted
+    /// A system HUD transient (a volume or brightness level) brings down every activity banner at once; a lasting muted
     /// badge does not, and neither does an ordinary transient, which waits behind the banner.
-    fn dismiss_banners_for_priority(&mut self) {
-        let is_priority_transient = |slot: &super::ActivitySlot| {
+    fn dismiss_banners_for_system_hud(&mut self) {
+        let is_system_hud_transient = |slot: &super::ActivitySlot| {
             slot.is_showing()
-                && slot.activity.is_priority()
+                && slot.activity.is_system_hud()
                 && matches!(slot.activity.presence(), Some(Presence::Transient { .. }))
         };
-        if !self.activities.iter().any(is_priority_transient) {
+        if !self.activities.iter().any(is_system_hud_transient) {
             return;
         }
         for index in 0..self.activities.len() {

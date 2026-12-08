@@ -161,7 +161,7 @@ impl Notch {
             self.start_animation();
         }
         if self.is_suppressed() != was_suppressed {
-            // A priority activity brings the window back already at its own size, without a morph from the old pill.
+            // A system HUD brings the window back already at its own size, without a morph from the old pill.
             for spring in self.layout_springs() {
                 spring.snap_to_target();
             }

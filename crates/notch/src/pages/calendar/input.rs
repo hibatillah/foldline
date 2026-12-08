@@ -7,7 +7,7 @@ use crate::page::{Context, Frame, PointerEvent};
 impl CalendarPage {
     pub(super) fn handle_pointer(&mut self, event: PointerEvent, frame: &Frame, context: &mut Context) {
         let bounds = frame.bounds;
-        let scroll_limit = max_scroll(self.agenda.rows.len(), self.view);
+        let scroll_limit = max_scroll(self.agenda.rows.len(), self.viewport_height());
         match event {
             PointerEvent::Moved(point) => {
                 if let Some(last_y) = self.drag_last_y {
@@ -26,7 +26,7 @@ impl CalendarPage {
                     self.scroll.reset();
                     self.refresh(context.fonts());
                     context.request_repaint();
-                } else if scroll_limit > 0.0 && events_area(bounds, self.view).contains(point) {
+                } else if scroll_limit > 0.0 && events_area(bounds, self.viewport_height()).contains(point) {
                     self.drag_last_y = Some(point.y);
                 }
             }

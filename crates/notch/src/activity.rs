@@ -18,7 +18,7 @@ pub enum Presence {
     Transient { width: f32 },
     /// A small mark kept at the right end of the pill while something lasts, like a timer running.
     Badge { width: f32 },
-    /// Banners preempt transients (except a priority activity's, which dismisses them) and block hover expansion; pointer input over them arrives in `on_pointer`.
+    /// Banners preempt transients (except a system HUD's, which dismisses them) and block hover expansion; pointer input over them arrives in `on_pointer`.
     Banner { width: f32, height: f32 },
     /// A mark right of the clock, kept while something lasts, like the battery ring or a camera dot.
     Companion { slot: Slot, width: f32 },
@@ -41,6 +41,9 @@ pub enum SystemMessage {
         value: u32,
     },
     ClipboardChanged,
+    /// Windows just showed its own volume or brightness flyout, which the notch conceals. A system HUD shows its
+    /// current level again, so a key pressed at the limit (nothing changes, nothing is reported) still gets a HUD.
+    FlyoutShown,
 }
 
 pub trait Activity {
@@ -52,13 +55,20 @@ pub trait Activity {
         false
     }
 
-    /// Whether its transient level shows over a window that hides the notch, while the notch replaces Windows' volume flyout.
-    fn is_priority(&self) -> bool {
+    /// Whether this is a system HUD: it stands in for a Windows on-screen display (volume, brightness), and its transient
+    /// level shows over windows that hide the notch (any `notch.maximized` or `notch.fullscreen` word, Hide when idle),
+    /// only while the notch replaces Windows' volume flyout.
+    fn is_system_hud(&self) -> bool {
         false
     }
 
-    /// A priority activity (volume, brightness) needs the pill: drop the banner you show, for good, as if it had timed
-    /// out. The notch calls it while a priority transient shows; keep the underlying data (a notification stays listed).
+    /// Whether the Windows flyout shown for a volume key is this activity's level: true for the volume activity.
+    fn answers_volume_keys(&self) -> bool {
+        false
+    }
+
+    /// A system HUD (volume, brightness) needs the pill: drop the banner you show, for good, as if it had timed
+    /// out. The notch calls it while a system HUD transient shows; keep the underlying data (a notification stays listed).
     fn dismiss_banner(&mut self, _context: &mut Context) {}
 
     /// What this activity shows right now; `None` means nothing. Asked again after every event.

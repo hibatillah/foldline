@@ -99,6 +99,18 @@ fn snapshots_of_every_open_page() {
     save(&dragged_over, "open-shelf-drag", 260.0);
 }
 
+#[test]
+#[ignore = "writes images to target/snapshots; run on purpose"]
+fn snapshots_of_the_calendar_month_heights() {
+    // Four rows (February 2027), five (December 2026) and six (August 2026), Monday first.
+    for (name, date) in [("4-rows", (2027, 2, 10)), ("5-rows", (2026, 12, 10)), ("6-rows", (2026, 8, 10))] {
+        let options = SampleOptions { calendar: true, calendar_date: Some(date), ..SampleOptions::default() };
+        let mut notch = rig(options);
+        open(&mut notch, "calendar");
+        save(&notch, &format!("open-calendar-{name}"), 260.0);
+    }
+}
+
 /// Frames of a swap from the open page to `page_id`, stepped like the frame timer so size and content move together.
 fn save_swap_frames(notch: &mut Notch, page_id: &str, name: &str) {
     let target = notch.pages.iter().position(|page| page.id() == page_id).unwrap();
