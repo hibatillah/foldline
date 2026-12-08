@@ -1,14 +1,12 @@
 use super::{paths::Paint, *};
 use crate::gfx::Path;
 
-const ALL: [Icon; 41] = [
+const ALL: [Icon; 43] = [
     Icon::Lyrics,
     Icon::Previous,
     Icon::Play,
     Icon::Pause,
     Icon::Next,
-    Icon::Speaker,
-    Icon::SpeakerMuted,
     Icon::Sun,
     Icon::Bolt,
     Icon::Battery,
@@ -43,6 +41,10 @@ const ALL: [Icon; 41] = [
     Icon::CloudSun,
     Icon::CloudFog,
     Icon::Moon,
+    Icon::Volume,
+    Icon::VolumeLow,
+    Icon::VolumeHigh,
+    Icon::VolumeMuted,
 ];
 
 const WEATHER: [Icon; 12] = [
@@ -82,12 +84,6 @@ fn solid_icons_are_filled_and_line_icons_are_stroked() {
     {
         assert_eq!(paint(icon), Paint::Line);
     }
-}
-
-#[test]
-fn muting_the_speaker_replaces_its_waves_with_a_cross() {
-    let count = |icon: Icon| icon.path(Point::default(), 24.0).0.points().count();
-    assert_ne!(count(Icon::Speaker), count(Icon::SpeakerMuted));
 }
 
 #[test]
@@ -239,6 +235,49 @@ fn extent_of(points: &[Point]) -> f32 {
 #[test]
 fn a_weather_icon_rasterizes_to_visible_pixels_at_18_pixels() {
     for icon in WEATHER {
+        let image = icon.render(18.0, 18, Color::WHITE);
+        assert!(
+            image.bgra_premultiplied.chunks(4).any(|pixel| pixel[3] > 0),
+            "icon {} leaves some pixel covered",
+            icon as u8
+        );
+    }
+}
+
+const VOLUME: [Icon; 4] = [Icon::Volume, Icon::VolumeLow, Icon::VolumeHigh, Icon::VolumeMuted];
+
+#[test]
+fn a_volume_icon_has_one_figure_per_stroke_of_its_path_data() {
+    for icon in VOLUME {
+        let strokes = volume::strokes(icon).expect("a volume icon has path data");
+        let figures = icon.path(Point::default(), 24.0).0.flatten();
+        assert_eq!(figures.len(), strokes.len(), "{strokes:?}");
+        assert!(figures.iter().all(|figure| figure.points.len() >= 2), "every stroke has a length");
+    }
+}
+
+#[test]
+fn each_louder_volume_icon_adds_one_wave_to_the_same_speaker() {
+    let figures = |icon: Icon| icon.path(Point::default(), 24.0).0.flatten().len();
+    assert_eq!(
+        [Icon::Volume, Icon::VolumeLow, Icon::VolumeHigh].map(figures),
+        [1, 2, 3],
+        "the speaker, then the inner wave, then the outer wave"
+    );
+    assert_eq!(figures(Icon::VolumeMuted), 3, "the speaker and the two bars of the cross");
+}
+
+#[test]
+fn the_muted_cross_sits_where_the_waves_would_be() {
+    let figures = Icon::VolumeMuted.path(Point::default(), 24.0).0.flatten();
+    for bar in &figures[1..] {
+        assert!(bar.points.iter().all(|point| point.x >= 4.4 && point.x <= 9.6), "{bar:?}");
+    }
+}
+
+#[test]
+fn a_volume_icon_rasterizes_to_visible_pixels_at_18_pixels() {
+    for icon in VOLUME {
         let image = icon.render(18.0, 18, Color::WHITE);
         assert!(
             image.bgra_premultiplied.chunks(4).any(|pixel| pixel[3] > 0),

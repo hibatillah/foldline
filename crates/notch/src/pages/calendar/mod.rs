@@ -9,6 +9,8 @@ use crate::{
     page::{Context, Frame, Mode, Notifier, Page, PageSizes, PointerEvent, Priority, TimerId},
     ui::{HoverTarget, Icon, ScrollOffset},
 };
+#[cfg(test)]
+pub(super) use dates::days_from_civil;
 use geometry::{content_height, events_area, max_scroll, widest_form};
 use labels::Labels;
 use local_time::{SystemClock, local_now};
@@ -145,7 +147,7 @@ impl CalendarPage {
             Some(day) if day != self.today => list(&occurrences_on(&self.events, day, &SystemClock)),
             _ => build(&self.occurrences, now),
         };
-        self.scroll.clamp_to(max_scroll(self.agenda.rows.len(), self.view));
+        self.scroll.clamp_to(max_scroll(self.agenda.rows.len(), self.viewport_height()));
         self.labels = Labels::new(self.today, self.selected(), &self.grid);
         self.reminder = reminder(&self.occurrences, now);
         if let Some(reminder) = &self.reminder {
@@ -159,8 +161,14 @@ impl CalendarPage {
 
     #[cfg(test)]
     pub fn sample(fonts: &Fonts) -> Self {
+        Self::sample_on(fonts, day_of(local_now()))
+    }
+
+    /// The sample with `day` (days since 1970-01-01) as today, so a month of any row count can be drawn.
+    #[cfg(test)]
+    pub fn sample_on(fonts: &Fonts, day: i64) -> Self {
         use dates::civil_from_days;
-        let now = day_of(local_now()) * dates::SECONDS_PER_DAY + 10 * 3600;
+        let now = day * dates::SECONDS_PER_DAY + 10 * 3600;
         let at = |seconds: i64| {
             let (year, month, date) = civil_from_days(day_of(seconds));
             let of_day = seconds.rem_euclid(dates::SECONDS_PER_DAY);
@@ -204,6 +212,11 @@ impl CalendarPage {
         self.events = parse(text);
     }
 
+    /// The page height; the events list fills it, so it is also the list's viewport.
+    fn viewport_height(&self) -> f32 {
+        content_height(self.grid.rows(), self.view)
+    }
+
     fn selected(&self) -> i64 {
         self.selected_day.unwrap_or(self.today)
     }
@@ -223,10 +236,7 @@ impl Page for CalendarPage {
     }
 
     fn sizes(&self) -> PageSizes {
-        PageSizes {
-            resting_width: RESTING_WIDTH,
-            expanded: Size::new(EXPANDED_WIDTH, content_height(self.grid.rows(), self.view)),
-        }
+        PageSizes { resting_width: RESTING_WIDTH, expanded: Size::new(EXPANDED_WIDTH, self.viewport_height()) }
     }
 
     /// Lowest rank sits nearest the clock: wave 0, Caps Lock 1, muted 2, timer 3, event 4, prayer 5.
@@ -260,7 +270,7 @@ impl Page for CalendarPage {
         let bounds = frame.bounds;
         self.draw_month(canvas, bounds, opacity);
         if self.agenda.rows.is_empty() {
-            self.draw_events_message(canvas, events_area(bounds, self.view), opacity);
+            self.draw_events_message(canvas, events_area(bounds, self.viewport_height()), opacity);
         } else {
             self.draw_rows(canvas, bounds, opacity);
         }
@@ -381,7 +391,8 @@ impl Page for CalendarPage {
     }
 
     fn claims_scroll(&self, point: Point, frame: &Frame) -> bool {
-        max_scroll(self.agenda.rows.len(), self.view) > 0.0 && events_area(frame.bounds, self.view).contains(point)
+        max_scroll(self.agenda.rows.len(), self.viewport_height()) > 0.0
+            && events_area(frame.bounds, self.viewport_height()).contains(point)
     }
 
     fn on_timer(&mut self, timer: TimerId, context: &mut Context) {

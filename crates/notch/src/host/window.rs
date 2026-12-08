@@ -280,6 +280,10 @@ extern "system" fn window_procedure(window: HWND, message: u32, wparam: WPARAM, 
             with_notch(|notch| notch.reload_settings());
             LRESULT(0)
         }
+        volume_flyout::WM_FLYOUT_SHOWN => {
+            with_notch(|notch| notch.flyout_shown(wparam.0 != 0));
+            LRESULT(0)
+        }
         WM_CLIPBOARDUPDATE => {
             with_notch(|notch| notch.system_message(SystemMessage::ClipboardChanged));
             LRESULT(0)
@@ -379,6 +383,7 @@ pub fn run(pages: Vec<Box<dyn Page>>, activities: Vec<Box<dyn Activity>>) -> Res
         )
     }?;
     shutdown::remember_own_window(window);
+    volume_flyout::report_shows_to(window);
     if previous_window.is_none() {
         volume_flyout::release_left_behind();
     }

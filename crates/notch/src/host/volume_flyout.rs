@@ -4,22 +4,28 @@
 
 mod hook_thread;
 mod identity;
+mod presses;
 
-use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering};
+use std::{
+    cell::Cell,
+    sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering},
+    time::Instant,
+};
 
 use windows::{
     Win32::{
-        Foundation::{HWND, RECT},
+        Foundation::{HWND, LPARAM, RECT, WPARAM},
         Graphics::Gdi::{
             CreateRectRgn, DeleteObject, GetMonitorInfoW, GetWindowRgn, MONITOR_DEFAULTTONEAREST, MONITORINFO,
             MonitorFromWindow, NULLREGION, SetWindowRgn,
         },
         UI::{
             Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent},
+            Input::KeyboardAndMouse::{GetAsyncKeyState, VK_VOLUME_DOWN, VK_VOLUME_MUTE, VK_VOLUME_UP},
             WindowsAndMessaging::{
-                EVENT_OBJECT_SHOW, FindWindowExW, GWL_EXSTYLE, GetShellWindow, GetWindowLongW, GetWindowRect,
-                GetWindowTextLengthW, GetWindowThreadProcessId, OBJID_WINDOW, SW_HIDE, ShowWindow,
-                WINEVENT_OUTOFCONTEXT,
+                EVENT_OBJECT_REORDER, EVENT_OBJECT_SHOW, FindWindowExW, GWL_EXSTYLE, GetShellWindow, GetWindowLongW,
+                GetWindowRect, GetWindowTextLengthW, GetWindowThreadProcessId, OBJID_WINDOW, PostMessageW, SW_HIDE,
+                ShowWindow, WINEVENT_OUTOFCONTEXT, WM_APP,
             },
         },
     },
@@ -30,8 +36,12 @@ use super::screen_mode::Bounds;
 use crate::{log, platform::window_info};
 use hook_thread::Command;
 use identity::{FLYOUT_CLASS, WindowFacts, is_volume_flyout};
+use presses::{FlyoutEvent, is_new_press};
 
 pub(super) const SETTING_KEY: &str = "notch.hide_windows_volume_popup";
+/// Posted to the notch window at every key press the concealed flyout answers; `WPARAM` is 1 while a volume key is
+/// down, so one system HUD shows its level.
+pub(super) const WM_FLYOUT_SHOWN: u32 = WM_APP + 33;
 
 /// On until the user switches it off.
 pub(super) fn wants_hidden(settings: &store::Settings) -> bool {
@@ -43,6 +53,13 @@ static SHOW_HOOK: AtomicIsize = AtomicIsize::new(0);
 static FLYOUT_WINDOW: AtomicIsize = AtomicIsize::new(0);
 /// The thread the hook listens to; 0 while it listens to all of Explorer, looking for the flyout.
 static HOOKED_THREAD: AtomicU32 = AtomicU32::new(0);
+/// The notch window that hears of each flyout show; 0 until the window exists.
+static NOTCH_WINDOW: AtomicIsize = AtomicIsize::new(0);
+
+/// Names the window `WM_FLYOUT_SHOWN` goes to.
+pub(super) fn report_shows_to(window: HWND) {
+    NOTCH_WINDOW.store(window.0 as isize, Ordering::Relaxed);
+}
 
 pub(super) fn is_hidden() -> bool {
     IS_ON.load(Ordering::Relaxed)
@@ -151,17 +168,19 @@ fn adopt(flyout: HWND) {
     conceal(flyout);
 }
 
+/// Across all of Explorer the hook hears shows only; on the flyout's own thread, which raises events only at a key
+/// press, it also hears the reorder each press raises (and the one hide per show, which it ignores).
+fn hooked_events(thread: u32) -> (u32, u32) {
+    match thread {
+        0 => (EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW),
+        _ => (EVENT_OBJECT_SHOW, EVENT_OBJECT_REORDER),
+    }
+}
+
 fn hook(process: u32, thread: u32) {
+    let (first_event, last_event) = hooked_events(thread);
     let hook = unsafe {
-        SetWinEventHook(
-            EVENT_OBJECT_SHOW,
-            EVENT_OBJECT_SHOW,
-            None,
-            Some(on_show),
-            process,
-            thread,
-            WINEVENT_OUTOFCONTEXT,
-        )
+        SetWinEventHook(first_event, last_event, None, Some(on_show), process, thread, WINEVENT_OUTOFCONTEXT)
     };
     if hook.is_invalid() {
         log::debug("could not hook the volume flyout");
@@ -210,23 +229,67 @@ fn reveal(window: HWND) {
     }
 }
 
+thread_local! {
+    /// The last press reported, so the reorder that comes with a show is not a second press; hook thread only.
+    static LAST_PRESS: Cell<Option<(FlyoutEvent, Instant)>> = const { Cell::new(None) };
+}
+
 unsafe extern "system" fn on_show(
     _hook: HWINEVENTHOOK,
-    _event: u32,
+    event: u32,
     window: HWND,
     object: i32,
     _child: i32,
     _thread: u32,
     _event_time: u32,
 ) {
-    if object != OBJID_WINDOW.0 || !is_hidden() {
+    if !is_hidden() {
         return;
     }
-    if window.0 as isize == FLYOUT_WINDOW.load(Ordering::Relaxed) {
-        conceal(window);
-    } else if is_flyout(window) {
-        // The first show after start, or a flyout Explorer created again.
-        adopt(window);
+    let flyout_event = if event == EVENT_OBJECT_SHOW && object == OBJID_WINDOW.0 {
+        if window.0 as isize == FLYOUT_WINDOW.load(Ordering::Relaxed) {
+            conceal(window);
+        } else if is_flyout(window) {
+            // The first show after start, or a flyout Explorer created again.
+            adopt(window);
+        } else {
+            return;
+        }
+        FlyoutEvent::Shown
+    } else if event == EVENT_OBJECT_REORDER && HOOKED_THREAD.load(Ordering::Relaxed) != 0 {
+        // Raised on the desktop window, not the flyout, but only the flyout's thread is hooked for it.
+        FlyoutEvent::Reordered
+    } else {
+        return;
+    };
+    let now = Instant::now();
+    let previous = LAST_PRESS.get().map(|(previous_event, at)| (previous_event, now.duration_since(at)));
+    if is_new_press(flyout_event, previous) {
+        LAST_PRESS.set(Some((flyout_event, now)));
+        report_press();
+    }
+}
+
+/// Read on the hook thread, a few milliseconds after the press: a key a driver injects as down and up at once
+/// already reads as up, so this is a hint, not proof.
+fn is_volume_key_down() -> bool {
+    [VK_VOLUME_UP, VK_VOLUME_DOWN, VK_VOLUME_MUTE]
+        .into_iter()
+        .any(|key| unsafe { GetAsyncKeyState(i32::from(key.0)) } < 0)
+}
+
+/// Explorer answers a key even when it cannot change the level (volume up at 100 %), which no level watcher
+/// reports; one message per press, never merged, so every press reaches one system HUD.
+fn report_press() {
+    let notch_window = NOTCH_WINDOW.load(Ordering::Relaxed);
+    if notch_window == 0 {
+        return;
+    }
+    let volume_key = WPARAM(usize::from(is_volume_key_down()));
+    if let Err(error) =
+        unsafe { PostMessageW(Some(HWND(notch_window as *mut _)), WM_FLYOUT_SHOWN, volume_key, LPARAM(0)) }
+    {
+        log::debug(&format!("could not tell the notch the volume flyout showed: {error}"));
     }
 }
 
@@ -291,6 +354,21 @@ mod default_tests {
     #[test]
     fn an_explicit_false_shows_the_popup() {
         assert!(!wants_hidden(&settings_with("volume_flyout-false", Some("notch.hide_windows_volume_popup=false\n"))));
+    }
+}
+
+#[cfg(test)]
+mod hook_range_tests {
+    use super::*;
+
+    #[test]
+    fn listening_to_all_of_explorer_hears_only_shows() {
+        assert_eq!(hooked_events(0), (EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW));
+    }
+
+    #[test]
+    fn listening_to_the_flyout_thread_hears_shows_through_the_reorder_of_each_press() {
+        assert_eq!(hooked_events(16656), (EVENT_OBJECT_SHOW, EVENT_OBJECT_REORDER));
     }
 }
 

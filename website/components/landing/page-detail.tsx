@@ -148,7 +148,7 @@ export function PageDetail({ pageKey }: { pageKey: PageKey }) {
 					<h2 className="m-0 text-[20px] font-medium">{t("pageDetail.ctaTitle")}</h2>
 					<p className="mt-1 text-[15px] text-muted-foreground">{t("pageDetail.ctaText")}</p>
 				</div>
-				<CtaLink href="/download" size="lg" variant="primary">
+				<CtaLink href="/download" placement="page_detail" size="lg" variant="primary">
 					<WindowsIcon />
 					{t("hero.cta")}
 				</CtaLink>

@@ -30,7 +30,7 @@ the marks of what is going on, then the battery ring, then the camera and microp
 - **Everything slides, nothing snaps.** Every item has its own spring (`host/notch/row_motion.rs`), so an item that joins
   or leaves, or a dot that flickers, moves its neighbours visibly and the user can tell what changed. The springs settle
   and stop, so the pill costs no CPU at rest.
-- **A window that comes back for a priority activity shows at its final size without animating.** Volume or brightness
+- **A window that comes back for a system HUD shows at its final size without animating.** Volume or brightness
   over a window that hides the notch brings the window back already at the level's size (`refresh_layout` in
   `host/notch/layout.rs` snaps the layout springs), so the user sees the level at once instead of the old pill morphing.
 - **A page switch is a quick swap, never a slide of two pages.** The leaving page fades out in about 110 ms while it
@@ -50,6 +50,7 @@ the marks of what is going on, then the battery ring, then the camera and microp
   Hide when idle.
 - **Muted and Caps Lock are icon-only group items** while their state is on, in the pill and in the open header. Their
   message (icon and text) still takes over the pill when it fires; the icon returns when the message ends.
+- **A volume change shows its level icon in the open header for 1 s after the last change**, in the muted slot (rank 2), then it goes; muted keeps its cross for as long as the output is muted. The collapsed pill never shows it, because its level bar already does.
 - **Battery ring:** 14 px, laptop only. The arc is the charge. A PC shows nothing in its place, because a ring that never
   changes says nothing; there is no weather icon, prayer or day ring, and no other stand-in. While the battery charges,
   a solid green bolt (`Icon::Bolt`, `SUCCESS_GREEN`, the ring's opacity) sits in the middle of the ring, half its diameter
@@ -108,8 +109,10 @@ the marks of what is going on, then the battery ring, then the camera and microp
 
 ## Lyrics on
 
-- The pill reads artwork (20 px), lyric line, group, then the dots only while a dot shows, with 12 px at both edges,
-  12 px between the artwork and the line, 24 px between the line and the group and 8 px before the dots. The dots end
+- The pill reads artwork (20 px), lyric line, group, then the dots only while a dot shows, with 12 px at the right edge,
+  12 px between the artwork and the line, 24 px between the line and the group and 8 px before the dots. The artwork
+  is as far from the left edge (9.5 px) as from the pill's bottom edge: `ClaimedRow::left_inset` derives it from
+  `RESTING_HEIGHT`, the 3 px of bottom padding and the artwork's size. The dots end
   the row 12 px from the right edge, the same place as in the idle pill, so they never jump when lyrics start or stop.
   The artwork is the media page's `resting_lead_width()`; the host passes the gap after it in `Frame::lead_gap`
   (24 px unless the page answers `resting_lead_gap()`; the media page answers 12).
@@ -125,6 +128,7 @@ the marks of what is going on, then the battery ring, then the camera and microp
 ## Short messages and notifications
 
 - A short message (volume, Caps Lock, prayer starts) replaces the pill for a moment and follows no order.
+- A level bar (volume, brightness) is a control, so the user can drag it to an exact percent, not in steps. It stays while the pointer is on it or drags it and for 1.5 s after the pointer leaves or the drag ends, and pointing at it does not open the notch. A level change while the notch is open collapses it to show the bar, unless it is pinned.
 - A message that reports a percentage (Bluetooth device, charging, on battery, low battery) shows a 32 px ring around
   its icon, like the battery; that pill grows to 48 px.
 - A message's value takes its icon's color (the percentage, "25 min", "15:19"); the name stays white.
@@ -285,8 +289,8 @@ The page is off until added and has no collapsed state; it reads Windows only wh
 
 ## Calendar page
 
-- **The left column is 182 px wide and the events are 16 px after it; both end on the bottom of the page.** The page is
-  168 px high (the events viewport), or 170 px for a month of six rows. With `calendar.view` set to `week` the left
+- **The left column is 182 px wide and the events are 16 px after it; the left column starts at the top of the page and the events list fills the page height from the bottom.** The page is
+  as high as the month grid, 130, 150 or 170 px for a month of four, five or six rows, so nothing is left under the last row of dates; the events list fills that height and the notch height follows the month. With `calendar.view` set to `week` the left
   column holds only the current Monday-to-Sunday row (the same cells, a day of another month keeps its date) and the page
   is 86 px high like the other pages (`DEFAULT_CONTENT_HEIGHT`): the viewport shows two cards and part of a third, and the list scrolls for more.
 - **The month is the month name (20 px Medium) and the year (12 px, `#9a9aa6`, on the month's baseline: its line ends 1 px
@@ -296,9 +300,9 @@ The page is off until added and has no collapsed state; it reads Windows only wh
   solid `#2f81f7` circle with a white number (Medium; the design asks for 600, which is not bundled); a selected day
   is a `#4dabf7` circle at 28 %, and when it is today only the solid circle shows. There are no event dots, and the
   hovered day gets a white 6 % circle.
-- **The events are a 168 px viewport of 34 px cards, 5 px apart,** radius 8, `#17171c` with a 1 px `#26262d` border, the
+- **The events are a viewport as high as the page (130, 150 or 170 px in the month view) of 34 px cards, 5 px apart,** radius 8, `#17171c` with a 1 px `#26262d` border, the
   start time (12 px, `#9a9aa6`, "All day" for an all-day event) in a 52 px column, then the title (13 px). Cards start at
-  the top of the viewport. Four cards fit; with more, the fifth shows by 12 px, and the list scrolls with the
+  the top of the viewport and the list is cut at the bottom of the page: a card that does not fit shows by what is left of the height, and the list scrolls with the
   wheel (one card a notch), a swipe or a drag, with no scrollbar and no "+N more". Picking a day shows its list from the top.
   A past event of today leaves the list; another day lists its events as planned. There is no "Join" button.
 - **Done for today** is a check icon, "Done for today" (13 px Medium) and "No more events" in one centered row; **an empty
@@ -452,7 +456,7 @@ The bar stays at the bottom of the page in both heights.
   and "Last updated 13:40 · retrying on its own". No location: a `#4dabf7` pin, "Choose a city" and "Pick a location in
   Settings to see the weather". Both hug their content: the page is as wide as the row plus the notch's padding, never
   below the notch's minimum width (the timer page's). The design draws them in a 392 px notch; that is not a rule.
-- The rain alert starts 30 minutes before rain: a 340 px banner (the width of a download card, a little narrower than a notification card; a blue 30 px tile with the white icon of the coming weather, "Rain in 30 min" with "Weather" after it in grey, two lines of text) for 9 s, held while the pointer is on it, with Dismiss and Open under the text. The banner is the only moment the alert takes the pill; after it the alert stays as a blue badge in the group (the 14 px icon of the coming weather, 4 px, "Rain in 25 min"; "25m" when several badges share the pill) and as that icon in the open header, rank 6 (after the prayer), until the rain starts, so the clock and the battery ring stay in view. A press on the badge in the collapsed pill opens the notch on the weather page. Dismiss removes the badge too. Open opens the notch on the weather page (no browser); a click on the header icon does the same. Only data clicked on the weather page opens weather.com: an hour of the Today view opens `https://weather.com/weather/hourbyhour/l/<lat>,<lon>` and a day of the Week view opens `.../tenday/l/<lat>,<lon>` (coordinates trimmed to 4 decimals, numbers only; the site has no address for one hour or day, so the view lists them). The data still comes from MET Norway: the page asks for the forecast of the shared place (coordinates to three decimals) when it starts and every 30 minutes, every 10 minutes while offline, and only while it is switched on.
+- The rain alert starts 30 minutes before rain: a 340 px banner (the width of a download card, a little narrower than a notification card; a blue 30 px tile with the white icon of the coming weather, "Rain in 30 min" with "Weather" after it in grey, two lines of text) for 9 s, held while the pointer is on it, with Dismiss and Open under the text. The banner is the only moment the alert takes the pill; after it the alert stays as a blue badge in the group (the 14 px icon of the coming weather, 4 px, "Rain in 25 min"; "25m" when several badges share the pill) and as that icon in the open header, rank 6 (after the prayer), until the rain starts, so the clock and the battery ring stay in view. A press on the badge in the collapsed pill opens the notch on the weather page. Dismiss removes the badge too. Open opens the notch on the weather page (no browser); a click on the header icon does the same. A click on an hour (Today) or a day (Week) opens nothing: it marks that cell as selected with the calendar's selected-day wash (`ACCENT_BLUE` at 28 % alpha, the cell's 10 px radius) under the hover tint. The selection stays until another cell is clicked, a click on the selected cell keeps it, and it clears when Today/Week is switched, the forecast refreshes or the place changes; it is never saved. The data still comes from MET Norway: the page asks for the forecast of the shared place (coordinates to three decimals) when it starts and every 30 minutes, every 10 minutes while offline, and only while it is switched on.
 - Each hour (Today) and each day (Week) is a button: a click opens the same table for that hour's or that day's date, and the cell under the pointer takes a faint white tint (`#ffffff` at 7 %), as the Today/Week pill takes its lighter fill. The notch sets no pointer cursor anywhere, so none is set here. The Today/Week pill is unchanged.
 
 ## Color and type

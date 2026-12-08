@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { DOWNLOAD_FROM_KEY, type Placement } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 import { ExternalLink } from "./external-link";
@@ -29,10 +30,15 @@ export function CtaLink({
 	href,
 	size,
 	variant,
+	placement,
+	properties,
 	className: extraClassName,
 	children,
 }: {
 	href: string;
+	/** Where the button sits, sent with its analytics event. */
+	placement: Placement;
+	properties?: Record<string, string | number | boolean>;
 	size: keyof typeof SIZE;
 	variant: keyof typeof VARIANT;
 	className?: string;
@@ -50,12 +56,26 @@ export function CtaLink({
 		return (
 			<ExternalLink
 				href={href}
+				placement={placement}
+				properties={properties}
 				className={className}
 				data-slot="button"
 				{...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
 			>
 				{children}
 			</ExternalLink>
+		);
+	}
+	// The download page reports which Download button opened it.
+	if (href === "/download") {
+		return (
+			<Link
+				href={{ pathname: href, query: { [DOWNLOAD_FROM_KEY]: placement } }}
+				className={className}
+				data-slot="button"
+			>
+				{children}
+			</Link>
 		);
 	}
 	// A page of this site keeps the language the visitor chose.

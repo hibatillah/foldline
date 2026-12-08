@@ -108,6 +108,63 @@ mod tests {
         assert_eq!(Backup::parse(&backup.to_text()), backup);
     }
 
+    const POWERSHELL_ID: &str = r"{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe";
+    const WARP_ID: &str = "{6D809377-6AF0-444B-8957-A3773F02200E}/Cloudflare/Cloudflare WARP/Cloudflare WARP.exe";
+
+    #[test]
+    fn a_backup_keeps_path_ids_with_backslashes_and_slashes_exactly() {
+        let backup = backup_of(&[
+            (POWERSHELL_ID, Original::Missing),
+            (WARP_ID, Original::Value(1)),
+            ("{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}", Original::Missing),
+        ]);
+        assert_eq!(Backup::parse(&backup.to_text()), backup);
+    }
+
+    #[test]
+    fn a_backup_line_written_by_an_older_notch_for_a_folder_key_still_reads() {
+        let backup = Backup::parse("{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\tmissing\n");
+        assert_eq!(backup, backup_of(&[("{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}", Original::Missing)]));
+    }
+
+    #[test]
+    fn a_nested_app_without_a_banner_value_is_saved_as_missing_and_turned_off() {
+        let plan = plan_hiding(&apps(&[(POWERSHELL_ID, None)]), &Backup::default());
+        assert_eq!(
+            plan,
+            HidingPlan {
+                new_originals: vec![(POWERSHELL_ID.to_owned(), Original::Missing)],
+                apps_to_hide: vec![POWERSHELL_ID.to_owned()],
+            }
+        );
+    }
+
+    #[test]
+    fn a_nested_app_with_a_banner_value_saves_that_value_and_is_turned_off() {
+        let plan = plan_hiding(&apps(&[(POWERSHELL_ID, Some(1))]), &Backup::default());
+        assert_eq!(
+            plan,
+            HidingPlan {
+                new_originals: vec![(POWERSHELL_ID.to_owned(), Original::Value(1))],
+                apps_to_hide: vec![POWERSHELL_ID.to_owned()],
+            }
+        );
+    }
+
+    #[test]
+    fn a_folder_key_an_older_notch_turned_off_is_left_alone_while_its_nested_app_is_hidden() {
+        let folder_id = "{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}";
+        let backup = backup_of(&[(folder_id, Original::Missing)]);
+        let plan = plan_hiding(&apps(&[(folder_id, Some(0)), (POWERSHELL_ID, None)]), &backup);
+        assert_eq!(
+            plan,
+            HidingPlan {
+                new_originals: vec![(POWERSHELL_ID.to_owned(), Original::Missing)],
+                apps_to_hide: vec![POWERSHELL_ID.to_owned()],
+            }
+        );
+    }
+
     #[test]
     fn a_damaged_backup_line_is_skipped_and_the_others_are_kept() {
         let backup = Backup::parse("Chrome\tmissing\nno tab here\nSpotify\tlots\n\tmissing\nDiscord\t1\n");

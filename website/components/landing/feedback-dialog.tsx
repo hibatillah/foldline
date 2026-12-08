@@ -112,7 +112,11 @@ export function FeedbackDialog({ label }: { label: string }) {
 								</p>
 							)}
 							<div className="flex flex-wrap items-center justify-between gap-[12px]">
-								<ExternalLink href={ISSUES_URL} className="text-[13px] text-primary">
+								<ExternalLink
+									href={ISSUES_URL}
+									placement="feedback"
+									className="text-[13px] text-primary"
+								>
 									{t("feedback.issue")}
 								</ExternalLink>
 								<button

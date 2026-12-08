@@ -5,10 +5,10 @@
 The project is licensed GPL-3.0-or-later (see `LICENSE`), so every dependency must allow redistribution under it with its notices; Apache-2.0 fits GPL version 3 only, so no GPL-2.0-only crate is allowed. Audit of 2026-11-03 (`cargo license`, Windows target):
 
 - `foldline.exe` links 22 packages, all `MIT`, `Apache-2.0` or both; `unicode-ident` adds Unicode-3.0.
-- `foldline-settings.exe` (GPUI, pinned `gpui-component` `=0.5.1`) links 552 packages. Almost all are permissive: MIT, Apache-2.0, BSD, ISC, Zlib, 0BSD, Unicode-3.0, CC0 and Unlicense.
-- One weak-copyleft crate: `option-ext` 0.2.0 (MPL-2.0), reached through `gpui-component-assets`, `rust-embed` and `dirs`. Unmodified, it may be linked if the MPL text ships and recipients are told where its source is; both are in `THIRD-PARTY-LICENSES.txt`. Modifying its files would require publishing the changed files. It disappears if the settings window does.
+- `foldline-settings.exe` (GPUI, pinned `gpui-component` `=0.11.0` on `gpui-pre` `=0.3.14`) links 552 packages. Almost all are permissive: MIT, Apache-2.0, BSD, ISC, Zlib, 0BSD, Unicode-3.0, CC0 and Unlicense.
+- One weak-copyleft crate: `option-ext` 0.2.0 (MPL-2.0), reached through `gpui-kit-assets`, `rust-embed`, `shellexpand`, `dirs` and `dirs-sys`. Unmodified, it may be linked if the MPL text ships and recipients are told where its source is; both are in `THIRD-PARTY-LICENSES.txt`. Modifying its files would require publishing the changed files. It disappears if the settings window does.
 - No GPL, LGPL or AGPL crate was in the build at the audit.
-- The package counts above predate the current `Cargo.lock` (for example `rust-i18n` 3.1.5, MIT, in both programs, with its macro and support crates). The current counts and the licenses of the transitive crates are not confirmed until `cargo license` is run again.
+- The package counts above predate the current `Cargo.lock` (for example `rust-i18n` 4.2.4 and the move to `gpui-component` 0.11.0 with `gpui-kit-assets` 0.11.0,, with their macro and support crates). The current counts and the licenses of the transitive crates are not confirmed until `cargo license` is run again.
 
 Permissive licenses still require their notices: the license texts ship in `THIRD-PARTY-LICENSES.txt` ([cut a release](../how-to/cut-a-release.md#third-party-licenses)), which also carries the credits that are not crates (`scripts/third_party_extra.txt`: GeoNames CC BY 4.0, the Lucide icons (the settings window bundles its own as SVG files in `crates/settings/assets/icons`; the names are listed in that file), the Geist font, the MPL source notice). Re-check after changing `Cargo.lock`:
 

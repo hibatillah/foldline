@@ -38,6 +38,8 @@ pub struct SampleOptions {
     pub calendar: bool,
     /// The calendar page shows its week view instead of the month.
     pub calendar_week: bool,
+    /// The calendar page takes this day (year, month, date) as today, to show a month of any row count.
+    pub calendar_date: Option<(i64, u32, u32)>,
     pub file_drag: bool,
     /// The shelf holds six files (`0`), none (`1`), seven (`2`) or twelve (`3`).
     pub shelf: u8,
@@ -83,7 +85,12 @@ fn sample_of(
             options.file_drag,
         )),
         "calendar" => Box::new(match (options.calendar, options.calendar_week) {
-            (true, false) => calendar::CalendarPage::sample(fonts),
+            (true, false) => match options.calendar_date {
+                Some((year, month, date)) => {
+                    calendar::CalendarPage::sample_on(fonts, calendar::days_from_civil(year, month, date))
+                }
+                None => calendar::CalendarPage::sample(fonts),
+            },
             (true, true) => calendar::CalendarPage::sample_week(fonts),
             (false, _) => calendar::CalendarPage::new(),
         }),

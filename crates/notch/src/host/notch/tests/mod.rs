@@ -22,6 +22,7 @@ use crate::{
 
 mod badge_input;
 mod clipboard_states;
+mod flyout_shows;
 mod header_hover;
 mod header_row;
 mod hiding_rules;
@@ -32,13 +33,14 @@ mod page_navigation;
 mod page_states;
 mod pause;
 mod pin;
-mod priority_presences;
 mod relocate;
 mod resting_row;
 mod row_motion;
 mod screen_mode;
 mod settings_reload;
 mod snooze;
+mod system_hud_presences;
+mod transient_controls;
 mod unit_presences;
 mod units;
 

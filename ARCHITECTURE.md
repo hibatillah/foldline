@@ -94,7 +94,6 @@ Network requests use WinRT `Windows.Web.Http.HttpClient` on a worker thread. Not
 | LRCLIB | synced lyrics | `pages/media/lyrics/client.rs` |
 | the calendar address the user sets | the ICS download | `pages/calendar/fetch.rs` |
 | MET Norway Locationforecast | the forecast and the rain alert | `pages/weather/fetch.rs` |
-| weather.com | opened in the browser on a click, never fetched | `pages/weather/link.rs` |
 
 The city search reads the bundled `assets/cities.tsv` and sends nothing. The device position comes from Windows (`platform/geolocation.rs`, `host/location_tracker/`).
 
@@ -110,7 +109,7 @@ Windows APIs by area:
 | media | `GlobalSystemMediaTransportControlsSessionManager` | `pages/media/session.rs` |
 | notifications | `UserNotificationListener` | `activities/notifications/listener.rs` |
 | Downloads folder | `ReadDirectoryChangesW` on file names | `activities/downloads/watcher.rs` |
-| volume | `IAudioEndpointVolume` | `activities/volume.rs` |
+| volume | `IAudioEndpointVolume` | `activities/volume/` |
 | devices | `DeviceWatcher` | `activities/device_battery/` |
 | Caps Lock | `SetWindowsHookEx` keyboard hook | `activities/caps_lock.rs` |
 | GPU load | PDH counters | `pages/stats/gpu.rs` |

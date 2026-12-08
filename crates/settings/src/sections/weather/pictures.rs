@@ -90,7 +90,7 @@ pub fn rain_alert(_window: &mut Window, cx: &mut App) -> AnyElement {
         .gap(px(12.0))
         .child(
             v_flex()
-                .flex_grow()
+                .flex_grow(1.0)
                 .flex_basis(relative(0.0))
                 .min_w_0()
                 .gap(px(6.0))
@@ -99,7 +99,7 @@ pub fn rain_alert(_window: &mut Window, cx: &mut App) -> AnyElement {
         )
         .child(
             v_flex()
-                .flex_grow()
+                .flex_grow(1.0)
                 .flex_basis(relative(0.0))
                 .min_w_0()
                 .gap(px(6.0))

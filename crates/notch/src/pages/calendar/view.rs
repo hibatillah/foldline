@@ -1,5 +1,4 @@
-use super::{dates::DayGrid, geometry::MONTH_VIEWPORT_HEIGHT};
-use crate::page::DEFAULT_CONTENT_HEIGHT;
+use super::dates::DayGrid;
 
 /// How much of the calendar the left column shows, set by `calendar.view`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -25,14 +24,6 @@ impl View {
             View::Week => DayGrid::week_of(day),
         }
     }
-
-    /// The height of the events list; it is also the page's least height.
-    pub fn viewport_height(self) -> f32 {
-        match self {
-            View::Month => MONTH_VIEWPORT_HEIGHT,
-            View::Week => DEFAULT_CONTENT_HEIGHT,
-        }
-    }
 }
 
 #[cfg(test)]
@@ -45,12 +36,6 @@ mod tests {
         assert_eq!(View::from_setting(Some(" month "), View::Week), View::Month);
         assert_eq!(View::from_setting(Some("year"), View::Week), View::Week);
         assert_eq!(View::from_setting(None, View::Week), View::Week);
-    }
-
-    #[test]
-    fn the_week_view_is_as_tall_as_the_default_page_and_the_month_view_keeps_its_height() {
-        assert_eq!(View::Week.viewport_height(), DEFAULT_CONTENT_HEIGHT);
-        assert_eq!(View::Month.viewport_height(), 168.0);
     }
 
     #[test]

@@ -211,8 +211,13 @@ pub fn warning(cx: &App) -> Hsla {
 /// through.
 pub fn apply(cx: &mut App) {
     let colors = current(cx);
+    // gpui-component 0.11 paints the sidebar, the window and the group boxes from `theme.tokens`, a copy of the colors;
+    // only `Theme::update` carries an edit into it, so an edit through `global_mut` left the stock opaque sidebar.
+    Theme::update(cx, |theme| override_theme(theme, colors));
+}
+
+fn override_theme(theme: &mut Theme, colors: Palette) {
     let accent = color(colors.accent);
-    let theme = Theme::global_mut(cx);
     theme.font_family = FONT_FAMILY.into();
     theme.font_size = gpui::px(crate::UI_FONT_SIZE);
     theme.sidebar = frame_color(colors);
@@ -223,7 +228,6 @@ pub fn apply(cx: &mut App) {
     theme.foreground = color(colors.title);
     theme.group_box = color(colors.card);
     theme.accordion = color(colors.card);
-    theme.accordion_hover = color(colors.input);
     theme.border = color(colors.card_border);
     theme.input = color(colors.input_border);
     theme.muted_foreground = color(colors.muted);
@@ -358,6 +362,21 @@ mod tests {
                 assert_eq!(solid & 0xff, 0xff, "{palette:?}");
             }
         }
+    }
+
+    #[gpui::test]
+    fn the_sidebar_and_window_the_components_paint_are_translucent_not_the_stock_opaque_fill(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        cx.update(|cx| {
+            gpui_component::init(cx);
+            apply(cx);
+            let theme = Theme::global(cx);
+            assert_eq!(theme.tokens.sidebar.color.a < 1.0, translucent(), "sidebar token must follow the frame");
+            assert_eq!(theme.tokens.sidebar.color, theme.sidebar);
+            assert_eq!(theme.tokens.background.color.a, 0.0);
+            assert_eq!(theme.tokens.title_bar.color.a, 0.0);
+        });
     }
 
     #[test]

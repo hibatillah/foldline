@@ -113,7 +113,7 @@ export function States() {
 			</div>
 
 			<Reveal className="mt-12">
-				<CtaLink href="/#pages" size="lg" variant="muted">
+				<CtaLink href="/#pages" placement="states" size="lg" variant="muted">
 					{t("states.more")}
 					<span aria-hidden="true">→</span>
 				</CtaLink>

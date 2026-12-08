@@ -1,4 +1,4 @@
-use super::{GRID, Icon, weather};
+use super::{GRID, Icon, volume, weather};
 use crate::gfx::{Path, Point};
 
 const CORNER_RADIUS: f32 = 1.8;
@@ -46,19 +46,6 @@ impl Icon {
                 ),
                 Paint::Fill,
             ),
-            Icon::Speaker | Icon::SpeakerMuted => {
-                let body =
-                    line(&[(3.5, 9.5), (7.5, 9.5), (12.5, 5.5), (12.5, 18.5), (7.5, 14.5), (3.5, 14.5), (3.5, 9.5)]);
-                let marks = if self == Icon::Speaker {
-                    join(
-                        Path::new().move_to(at(15.5, 9.5)).curve_to(at(17.0, 10.8), at(17.0, 13.2), at(15.5, 14.5)),
-                        Path::new().move_to(at(18.0, 7.0)).curve_to(at(21.2, 9.8), at(21.2, 14.2), at(18.0, 17.0)),
-                    )
-                } else {
-                    join(line(&[(16.0, 9.5), (21.0, 14.5)]), line(&[(21.0, 9.5), (16.0, 14.5)]))
-                };
-                (join(body, marks), Paint::Line)
-            }
             Icon::Bolt => (
                 solid(&[(13.5, 3.0), (6.0, 13.5), (11.0, 13.5), (10.0, 21.0), (18.0, 10.0), (13.0, 10.0)], 1.0),
                 Paint::Fill,
@@ -246,9 +233,13 @@ impl Icon {
             | Icon::CloudMoon
             | Icon::CloudMoonRain
             | Icon::CloudSun
-            | Icon::CloudFog => {
+            | Icon::CloudFog
+            | Icon::Volume
+            | Icon::VolumeLow
+            | Icon::VolumeHigh
+            | Icon::VolumeMuted => {
                 let corner = Point::new(center.x - size / 2.0, center.y - size / 2.0);
-                let strokes = weather::strokes(self).unwrap_or_default();
+                let strokes = weather::strokes(self).or_else(|| volume::strokes(self)).unwrap_or_default();
                 let mut drawing = Path::new();
                 for stroke in strokes {
                     drawing.append(Path::from_svg(stroke, corner, unit));

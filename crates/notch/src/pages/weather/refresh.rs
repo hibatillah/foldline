@@ -48,6 +48,7 @@ impl WeatherPage {
         self.is_offline = parsed.is_none();
         if let Some(forecast) = parsed {
             self.forecast = Some(forecast);
+            self.selected_cell = None;
         }
         self.refresh_message_width(context.fonts());
         let minutes = if self.is_offline { RETRY_MINUTES } else { REFRESH_MINUTES };

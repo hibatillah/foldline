@@ -51,7 +51,7 @@ export function DownloadPage() {
 				</h1>
 				<p className="m-[0_0_24px] text-[17px] leading-[1.6]">{content.subtitle}</p>
 				<div className="flex flex-wrap items-center gap-[16px]">
-					<CtaLink href="/api/download" size="lg" variant="primary">
+					<CtaLink href="/api/download" placement="download_page" size="lg" variant="primary">
 						<WindowsIcon />
 						{content.again}
 					</CtaLink>
@@ -94,7 +94,7 @@ export function DownloadPage() {
 						</p>
 					))}
 					<div className="flex flex-wrap gap-[12px] mt-[20px]">
-						<CtaLink href={REPOSITORY} size="lg" variant="muted">
+						<CtaLink href={REPOSITORY} placement="download_page" size="lg" variant="muted">
 							{content.source}
 						</CtaLink>
 						<Link

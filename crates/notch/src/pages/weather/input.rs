@@ -20,13 +20,12 @@ impl WeatherPage {
             }
             PointerEvent::Pressed(point) if frame.is_open() && is_available => {
                 if toggle.contains(point) {
-                    self.shows_days = !self.shows_days;
-                    if matches!(self.hover.get(), Some(WeatherTarget::Cell(_))) {
-                        self.hover.clear();
-                    }
+                    self.toggle_view();
                     context.request_repaint();
-                } else if let Some(url) = self.cell_at(frame, point).and_then(|cell| self.cell_url(cell)) {
-                    crate::platform::open(&url);
+                } else if let Some(cell) = self.cell_at(frame, point)
+                    && self.select_cell(cell)
+                {
+                    context.request_repaint();
                 }
             }
             PointerEvent::Left | PointerEvent::CaptureLost if self.hover.clear() => context.request_repaint(),

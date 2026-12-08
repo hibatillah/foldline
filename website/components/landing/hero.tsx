@@ -25,11 +25,11 @@ export function Hero() {
 			</Reveal>
 			<Reveal delay={0.1} className="mt-[44px]">
 				<div className="flex flex-wrap items-center gap-[12px]">
-					<CtaLink href="/download" size="lg" variant="primary">
+					<CtaLink href="/download" placement="hero" size="lg" variant="primary">
 						<WindowsIcon />
 						{t("hero.cta")}
 					</CtaLink>
-					<CtaLink href="/#extend" size="lg" variant="muted">
+					<CtaLink href="/#extend" placement="hero" size="lg" variant="muted">
 						{t("hero.own")}
 					</CtaLink>
 				</div>

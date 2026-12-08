@@ -70,7 +70,7 @@ pub fn start(cx: &mut App) {
             eprintln!("update check failed: {reason:?}");
         }
         *lock_state() = decide(outcome, displayed_version());
-        let _ = cx.update(|cx| cx.refresh_windows());
+        cx.update(|cx| cx.refresh_windows());
     })
     .detach();
 }

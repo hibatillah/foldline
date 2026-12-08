@@ -54,7 +54,7 @@ fn link_rows() -> Vec<Row> {
             description: tr!("about.source_note"),
             button: tr!("about.github"),
             action: Action::Link(REPOSITORY_URL),
-            icon: Some(IconName::GitHub),
+            icon: Some(IconName::Github),
         },
         Row {
             title: tr!("about.licenses"),
@@ -170,7 +170,7 @@ mod tests {
 
     #[test]
     fn the_source_button_carries_the_github_icon() {
-        assert!(matches!(link_rows()[1].icon, Some(IconName::GitHub)));
+        assert!(matches!(link_rows()[1].icon, Some(IconName::Github)));
     }
 
     #[test]

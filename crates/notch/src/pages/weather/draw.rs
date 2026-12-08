@@ -70,6 +70,8 @@ const OFFLINE_ICON: Color = Color::rgb(1.0, 0.753, 0.471);
 const TOGGLE_FILL_HOVERED: Color = Color::rgb(0.165, 0.165, 0.2);
 /// A faint lift over a cell the pointer is on, as the Today/Week pill has.
 const CELL_HOVER: Color = Color::WHITE.with_alpha(0.07);
+/// The calendar's selected-day wash (`ACCENT_BLUE` at 0.28) under the cell the user clicked.
+const CELL_SELECTED: Color = ACCENT_BLUE.with_alpha(0.28);
 const PIN: &str = "M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z";
 const PIN_HOLE: &str = "M9.5 10a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0";
 const CLOUD_OFF: &str = "M3 3l18 18";
@@ -222,6 +224,9 @@ impl WeatherPage {
             };
             if is_now {
                 canvas.fill_rounded_rect(area, CELL_RADIUS, NOW_FILL.faded(opacity));
+            }
+            if self.selected_cell == Some(column) {
+                canvas.fill_rounded_rect(area, CELL_RADIUS, CELL_SELECTED.faded(opacity));
             }
             if self.hover.is(WeatherTarget::Cell(column)) {
                 canvas.fill_rounded_rect(area, CELL_RADIUS, CELL_HOVER.faded(opacity));

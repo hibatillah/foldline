@@ -18,7 +18,7 @@ pub enum Presence {
     Transient { width: f32 },
     /// A small mark kept at the right end of the pill while something lasts, like a timer running.
     Badge { width: f32 },
-    /// Banners preempt transients (except a priority activity's, which dismisses them) and block hover expansion; pointer input over them arrives in `on_pointer`.
+    /// Banners preempt transients (except a system HUD's, which dismisses them) and block hover expansion; pointer input over them arrives in `on_pointer`.
     Banner { width: f32, height: f32 },
     /// A mark right of the clock, kept while something lasts, like the battery ring or a camera dot.
     Companion { slot: Slot, width: f32 },
@@ -41,6 +41,9 @@ pub enum SystemMessage {
         value: u32,
     },
     ClipboardChanged,
+    /// Windows just showed its own volume or brightness flyout, which the notch conceals. A system HUD shows its
+    /// current level again, so a key pressed at the limit (nothing changes, nothing is reported) still gets a HUD.
+    FlyoutShown,
 }
 
 pub trait Activity {
@@ -52,13 +55,20 @@ pub trait Activity {
         false
     }
 
-    /// Whether its transient level shows over a window that hides the notch, while the notch replaces Windows' volume flyout.
-    fn is_priority(&self) -> bool {
+    /// Whether this is a system HUD: it stands in for a Windows on-screen display (volume, brightness), and its transient
+    /// level shows over windows that hide the notch (any `notch.maximized` or `notch.fullscreen` word, Hide when idle),
+    /// only while the notch replaces Windows' volume flyout.
+    fn is_system_hud(&self) -> bool {
         false
     }
 
-    /// A priority activity (volume, brightness) needs the pill: drop the banner you show, for good, as if it had timed
-    /// out. The notch calls it while a priority transient shows; keep the underlying data (a notification stays listed).
+    /// Whether the Windows flyout shown for a volume key is this activity's level: true for the volume activity.
+    fn answers_volume_keys(&self) -> bool {
+        false
+    }
+
+    /// A system HUD (volume, brightness) needs the pill: drop the banner you show, for good, as if it had timed
+    /// out. The notch calls it while a system HUD transient shows; keep the underlying data (a notification stays listed).
     fn dismiss_banner(&mut self, _context: &mut Context) {}
 
     /// What this activity shows right now; `None` means nothing. Asked again after every event.
@@ -98,8 +108,15 @@ pub trait Activity {
 
     fn on_open_changed(&mut self, _is_open: bool, _context: &mut Context) {}
 
-    /// Pointer input over this activity's banner while the notch is collapsed; `area` is what `draw` got.
-    /// `PointerEvent::Left` means the pointer left the banner.
+    /// Whether the transient this activity shows right now is a control (a level bar to drag): the pointer over it does
+    /// not open the notch, and its hover, press and drag arrive in `on_pointer`. Asked on every pointer event.
+    fn takes_pointer(&self) -> bool {
+        false
+    }
+
+    /// Pointer input over this activity's banner, or over its transient while `takes_pointer` says so, while the notch
+    /// is collapsed; `area` is what `draw` got. A press on a transient captures the pointer, so `Moved` and `Released`
+    /// keep arriving outside `area` until `Released` or `CaptureLost` ends the drag. `Left` means the pointer left.
     fn on_pointer(&mut self, _event: PointerEvent, _area: Rect, _context: &mut Context) {}
 
     /// Typing, delivered only while this activity holds the keyboard (`Context::take_keyboard`).

@@ -2,7 +2,7 @@
 //! asset source that serves them next to the library's own icons.
 
 use gpui::{AssetSource, Result, SharedString};
-use gpui_component_assets::Assets;
+use gpui_kit_assets::Assets;
 use std::borrow::Cow;
 
 /// Declares this window's own icons, one line each: `NAME = "file-stem"` serves `assets/icons/<file-stem>.svg` at

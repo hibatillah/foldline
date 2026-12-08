@@ -59,7 +59,7 @@ impl RenderOnce for Switch {
             let drawn_state = drawn_state.clone();
             cx.spawn(async move |cx| {
                 cx.background_executor().timer(SLIDE).await;
-                let _ = drawn_state.update(cx, |drawn, _| *drawn = checked);
+                drawn_state.update(cx, |drawn, _| *drawn = checked);
             })
             .detach();
             let (from, to) = (thumb_left(was_checked), thumb_left(checked));

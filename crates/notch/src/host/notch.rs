@@ -25,6 +25,7 @@ use crate::{
 };
 use animation::{FrameTimer, Springs};
 use badge_pointer::BadgePointer;
+use flyout_target::FlyoutTarget;
 use header_row::HeaderMarks;
 use hiding::HidingState;
 use keyboard::KeyboardState;
@@ -38,9 +39,11 @@ use presences::ShownPresences;
 use resting_row::RestingRow;
 use row_motion::RowMotion;
 use snooze::SnoozeState;
+use transient_pointer::TransientPointer;
 
 mod animation;
 mod badge_pointer;
+mod flyout_target;
 mod header_row;
 mod hiding;
 mod input;
@@ -62,6 +65,7 @@ mod row_motion;
 mod settings_reload;
 mod snooze;
 mod timers;
+mod transient_pointer;
 mod units;
 
 #[cfg(test)]
@@ -70,12 +74,12 @@ mod tests;
 pub(super) const WINDOW_WIDTH: f32 = 1200.0;
 /// Room for the tallest page (`page::MAX_CONTENT_HEIGHT`), its header, the drag growth and the shadow.
 pub(super) const WINDOW_HEIGHT: f32 = 340.0;
-const RESTING_BOTTOM_PADDING: f32 = 3.0;
+pub(super) const RESTING_BOTTOM_PADDING: f32 = 3.0;
 const RESTING_PILL_HEIGHT: f32 = RESTING_HEIGHT + RESTING_BOTTOM_PADDING;
 const SHADOW_LAYERS: usize = 10;
 const SHADOW_STEP: f32 = 2.0;
 const SHADOW_OFFSET: f32 = 4.0;
-const RESTING_FLARE: f32 = 6.0;
+const RESTING_FLARE: f32 = 10.0;
 const ANIMATION_TIMER_ID: usize = 1;
 /// Safety net while the notch is open: the leave notification can be lost when the window resizes under the pointer.
 const HOVER_WATCH_TIMER_ID: usize = 2;
@@ -99,6 +103,8 @@ const LOCATION_SETTLE_TIMER_ID: usize = 11;
 const PAUSE_TIMER_ID: usize = 12;
 /// One-shot: ends a timed snooze; armed only while one runs.
 const SNOOZE_TIMER_ID: usize = 13;
+/// One-shot: a flyout press with no clear system HUD waits this long for a late level change.
+const FLYOUT_WAIT_TIMER_ID: usize = 14;
 const LAST_PAGE_SETTING: &str = "navigation.page";
 const PAGE_ORDER_SETTING: &str = "navigation.order";
 const PAGES_OFF_SETTING: &str = "navigation.disabled";
@@ -135,6 +141,7 @@ pub(super) struct Notch {
     pages: Vec<Box<dyn Page>>,
     activities: Vec<ActivitySlot>,
     presences: ShownPresences,
+    flyout_target: FlyoutTarget,
     resting_row: RestingRow,
     header_marks: HeaderMarks,
     resting_index: Option<usize>,
@@ -158,6 +165,7 @@ pub(super) struct Notch {
     pause: PauseState,
     snooze: SnoozeState,
     badge_pointer: BadgePointer,
+    transient_pointer: TransientPointer,
     frame_timer: FrameTimer,
     keyboard: KeyboardState,
     page_hotkeys: PageHotkeys,
@@ -218,6 +226,7 @@ impl Notch {
             pages,
             activities,
             presences: ShownPresences::default(),
+            flyout_target: FlyoutTarget::default(),
             resting_row: RestingRow::default(),
             header_marks: HeaderMarks::default(),
             resting_index: None,
@@ -240,6 +249,7 @@ impl Notch {
             pause: PauseState::default(),
             snooze: SnoozeState::default(),
             badge_pointer: BadgePointer::default(),
+            transient_pointer: TransientPointer::default(),
             frame_timer: FrameTimer::new(ticks_per_second, display::frame_interval_milliseconds()),
             keyboard: KeyboardState::default(),
             page_hotkeys: PageHotkeys::default(),

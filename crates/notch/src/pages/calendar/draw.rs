@@ -31,8 +31,7 @@ const NO_LINK_HINT_LINES: f32 = 2.0;
 
 impl CalendarPage {
     pub(super) fn draw_month(&self, canvas: &Canvas, bounds: Rect, opacity: f32) {
-        let rows = self.grid.rows();
-        let header = header(bounds, rows);
+        let header = header(bounds);
         let month_name = self.labels.month.as_str();
         canvas.text(&MONTH, month_name, header, Color::WHITE.faded(opacity));
         let month_width = canvas.measure(&MONTH, month_name);
@@ -41,7 +40,7 @@ impl CalendarPage {
             Rect::new(header.left + month_width + YEAR_GAP, year_bottom - YEAR_HEIGHT, header.right, year_bottom);
         canvas.text(&YEAR, &self.labels.year, year_area, GRAY.faded(opacity));
 
-        let letters = weekday_row(bounds, rows);
+        let letters = weekday_row(bounds);
         for (column, letter) in self.labels.weekday_letters.iter().enumerate() {
             let left = letters.left + column as f32 * CELL_WIDTH;
             let area = Rect::new(left, letters.top, left + CELL_WIDTH, letters.bottom);
@@ -52,7 +51,7 @@ impl CalendarPage {
         for date_index in 0..self.grid.day_count as usize {
             let cell_index = self.grid.leading + date_index;
             let day = self.grid.first_day + date_index as i64;
-            let circle = day_circle(day_cell(cell_index, rows, bounds));
+            let circle = day_circle(day_cell(cell_index, bounds));
             let center = Point::new(circle.center_x(), circle.center_y());
             let radius = circle.width() / 2.0;
             let is_today = day == self.today;
@@ -120,10 +119,11 @@ impl CalendarPage {
 
     /// The cards, clipped to the viewport so a scrolled card is cut at its edge.
     pub(super) fn draw_rows(&self, canvas: &Canvas, bounds: Rect, opacity: f32) {
-        let viewport = events_area(bounds, self.view);
+        let viewport_height = self.viewport_height();
+        let viewport = events_area(bounds, viewport_height);
         canvas.clipped(viewport, || {
             for (position, row) in self.agenda.rows.iter().enumerate() {
-                let area = row_rect(position, self.scroll.value(), bounds, self.view);
+                let area = row_rect(position, self.scroll.value(), bounds, viewport_height);
                 if area.bottom > viewport.top && area.top < viewport.bottom {
                     self.draw_row(canvas, area, row, opacity);
                 }

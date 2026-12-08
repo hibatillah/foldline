@@ -48,13 +48,14 @@ export function SiteNav() {
 						<CtaLink
 							className="max-[640px]:hidden"
 							href="https://github.com/hibatillah/foldline"
+							placement="nav"
 							size="sm"
 							variant="muted"
 						>
 							<GithubIcon />
 							GitHub
 						</CtaLink>
-						<CtaLink href="/download" size="sm" variant="primary">
+						<CtaLink href="/download" placement="nav" size="sm" variant="primary">
 							{t("nav.cta")}
 						</CtaLink>
 					</div>

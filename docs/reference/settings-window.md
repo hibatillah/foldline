@@ -16,8 +16,8 @@ padding, margin or rounded corner around it and a one-pixel hairline (the card b
 sidebar (`SettingsWindow::render` in `crates/settings/src/main.rs`). The sidebar is 216 px wide. The window follows the Windows display scale; `UI_FONT_SIZE` (14.5, `main.rs`, applied as `theme.font_size` in `palette::apply`) is the one knob that shrinks every rem-based size. The colors are in `crates/settings/src/palette.rs`, with one
 blue accent; the font is Geist (`theme.font_family`, set in `palette::apply`), and the reasons are in
 [design-rules.md](design-rules.md#settings-window). Where the blur is unwanted, start the window with
-`FOLDLINE_SETTINGS_SOLID=1`: the sidebar is then a neutral opaque color (`#141414` dark, `#eeeeee` light). gpui 0.2.2 offers only `Opaque`, `Transparent` and
-`Blurred` on Windows (no Mica), and cannot report whether blur works, so the frame keeps a tint that keeps the text readable
+`FOLDLINE_SETTINGS_SOLID=1`: the sidebar is then a neutral opaque color (`#141414` dark, `#eeeeee` light). gpui 0.3.14 offers `Opaque`, `Transparent`,
+`Blurred`, `MicaBackdrop` and `MicaAltBackdrop` on Windows (the window uses `Blurred` or `Opaque`), and cannot report whether blur works, so the frame keeps a tint that keeps the text readable
 over most desktops.
 
 | Part | What it holds | Source |

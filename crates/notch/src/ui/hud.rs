@@ -48,12 +48,24 @@ pub fn draw_message(
     }
 }
 
+/// The left and right ends of the level bar inside `area`, in the unit of `area` (`scale` is 1.0 for units).
+fn level_bar_span(area: Rect, scale: f32) -> (f32, f32) {
+    let bar_left = area.left + (PADDING + ICON_SIZE + GAP) * scale;
+    let bar_right = area.right - (PADDING + LEVEL_VALUE_WIDTH + GAP) * scale;
+    (bar_left, bar_right)
+}
+
+/// The level a pointer at `x` (units from the same origin as `area`) means on the bar `draw_level` draws; clamped to 0..1, not stepped.
+pub fn level_at(area: Rect, x: f32) -> f32 {
+    let (bar_left, bar_right) = level_bar_span(area, 1.0);
+    ((x - bar_left) / (bar_right - bar_left)).clamp(0.0, 1.0)
+}
+
 pub fn draw_level(canvas: &Canvas, area: Rect, opacity: f32, icon: Icon, fraction: f32, value: &str) {
     let scale = canvas.scale();
     draw_icon(canvas, area, opacity, icon, Color::WHITE);
-    let bar_left = area.left + (PADDING + ICON_SIZE + GAP) * scale;
+    let (bar_left, bar_right) = level_bar_span(area, scale);
     let value_left = area.right - (PADDING + LEVEL_VALUE_WIDTH) * scale;
-    let bar_right = value_left - GAP * scale;
     let half_thickness = BAR_THICKNESS * scale / 2.0;
     let center_y = area.center_y();
     let track = Rect::new(bar_left, center_y - half_thickness, bar_right, center_y + half_thickness);
@@ -86,6 +98,32 @@ mod tests {
     fn a_value_adds_width_to_a_message() {
         let fonts = Fonts::new(1.0).unwrap();
         assert!(message_width(&fonts, "Charging", Some("56%")) > message_width(&fonts, "Charging", None));
+    }
+
+    #[test]
+    fn a_pointer_on_the_bar_maps_to_an_unstepped_level() {
+        let area = Rect::new(0.0, 0.0, LEVEL_WIDTH, 32.0);
+        let (bar_left, bar_right) = level_bar_span(area, 1.0);
+        let width = bar_right - bar_left;
+        assert_eq!(level_at(area, bar_left), 0.0);
+        assert_eq!(level_at(area, bar_right), 1.0);
+        assert!((level_at(area, bar_left + width * 0.51) - 0.51).abs() < 1e-5);
+        assert!((level_at(area, bar_left + width * 0.37) - 0.37).abs() < 1e-5);
+    }
+
+    #[test]
+    fn a_pointer_past_either_end_of_the_bar_clamps_to_the_ends() {
+        let area = Rect::new(0.0, 0.0, LEVEL_WIDTH, 32.0);
+        assert_eq!(level_at(area, -50.0), 0.0);
+        assert_eq!(level_at(area, LEVEL_WIDTH + 400.0), 1.0);
+    }
+
+    #[test]
+    fn the_bar_ends_sit_between_the_icon_and_the_value() {
+        let area = Rect::new(0.0, 0.0, LEVEL_WIDTH, 32.0);
+        let (bar_left, bar_right) = level_bar_span(area, 1.0);
+        assert_eq!(bar_left, PADDING + ICON_SIZE + GAP);
+        assert_eq!(bar_right, LEVEL_WIDTH - PADDING - LEVEL_VALUE_WIDTH - GAP);
     }
 
     #[test]

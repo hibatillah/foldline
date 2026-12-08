@@ -83,17 +83,17 @@ impl Notch {
             self.current_showing(),
             self.hiding.hides_when_idle,
             collapsed,
-            self.priority_shows(),
+            self.system_hud_shows(),
             visibility::pin_shows(self.hiding.screen_mode, self.open.is_pinned),
         )
     }
 
-    /// A priority activity's level message (a volume or brightness change, a mute toggle) overrides the word now; the lasting muted badge does not.
-    fn priority_shows(&self) -> bool {
-        visibility::priority_shows(
+    /// A system HUD's level message (a volume or brightness change, a mute toggle) overrides the word now; the lasting muted badge does not.
+    fn system_hud_shows(&self) -> bool {
+        visibility::system_hud_shows(
             self.hiding.screen_mode,
             self.hiding.replaces_windows_flyout,
-            self.presences.has_priority,
+            self.presences.has_system_hud,
         )
     }
 
@@ -102,7 +102,7 @@ impl Notch {
         visibility::showing_for(self.hiding.screen_mode, self.hiding.maximized_showing, self.hiding.fullscreen_showing)
     }
 
-    /// Under the word `hidden` the pointer never opens the notch, even while a priority activity shows it.
+    /// Under the word `hidden` the pointer never opens the notch, even while a system HUD shows it.
     pub(super) fn opens_on_pointer(&self) -> bool {
         self.current_showing() != Some(Showing::Hidden)
             && visibility::opens_on_pointer(
@@ -132,7 +132,7 @@ impl Notch {
             self.hiding.maximized_showing,
             self.hiding.fullscreen_showing,
             self.hiding.replaces_windows_flyout,
-            self.presences.has_priority,
+            self.presences.has_system_hud,
             self.open.is_pinned,
         )
     }
@@ -188,6 +188,7 @@ impl Notch {
     /// A pinned notch stays open; only the pointer and drag state are cleared.
     pub fn reset_session_interaction(&mut self) {
         self.open.is_dragging_files = false;
+        self.open.last_move = None;
         if !self.open.is_pinned {
             self.set_open(false);
             self.hiding.is_revealed = false;
@@ -197,6 +198,7 @@ impl Notch {
         for timer_key in [REVEAL_TIMER_ID, EXPAND_TIMER_ID, HOVER_WATCH_TIMER_ID] {
             let _ = unsafe { KillTimer(Some(self.window), timer_key) };
         }
+        self.leave_transient();
         self.route_pointer(PointerEvent::CaptureLost);
         if !self.open.is_pinned {
             self.springs.expansion.jump_to(0.0);
@@ -223,6 +225,7 @@ impl Notch {
         // A screenshot overlay closes a pinned notch but keeps the pin, so it opens again when the overlay ends.
         if is_suppressed {
             self.set_open(false);
+            self.leave_transient();
             let _ = unsafe { ShowWindow(self.window, SW_HIDE) };
         } else {
             let _ = unsafe { ShowWindow(self.window, SW_SHOWNOACTIVATE) };

@@ -37,6 +37,7 @@ export function Extend() {
 					<div className="mt-7">
 						<CtaLink
 							href="https://github.com/hibatillah/foldline/blob/master/CONTRIBUTING.md#add-your-own-content"
+							placement="extend"
 							size="lg"
 							variant="muted"
 						>

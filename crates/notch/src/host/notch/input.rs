@@ -1,9 +1,17 @@
 use std::time::Instant;
 
-use super::{Notch, Source, badge_pointer::BadgeDelivery, units};
+use super::{
+    Notch, Source,
+    badge_pointer::BadgeDelivery,
+    transient_pointer::{CaptureChange, TransientDelivery, TransientRouting},
+    units,
+};
 use windows::Win32::{
     Foundation::{POINT, RECT},
-    UI::WindowsAndMessaging::GetCursorPos,
+    UI::{
+        Input::KeyboardAndMouse::{ReleaseCapture, SetCapture},
+        WindowsAndMessaging::GetCursorPos,
+    },
 };
 
 use crate::host::{chrome, motion::WHEEL_NOTCH};
@@ -15,8 +23,34 @@ impl Notch {
         if !self.open.is_open {
             log::debug(&format!("enter move window=({window_x},{window_y}) surface=({:.0},{:.0})", point.x, point.y));
         }
+        let (cursor, bounds) = self.pointer_and_window_bounds();
+        let is_over_window = self.open.is_dragging_files || contains(bounds, cursor);
+        // The message's point can be stale (the drop overlay posts it from its own thread), so the screen cursor decides
+        // whether the pointer moved; surface space is the screen minus `screen_position`.
+        let cursor_point =
+            Point::new((cursor.x - self.screen_position.x) as f32, (cursor.y - self.screen_position.y) as f32);
+        self.pointer_moved_with_cursor(point, cursor_point, is_over_window);
+    }
+
+    /// A move whose message point is also where the cursor is.
+    #[cfg(test)]
+    pub(super) fn pointer_moved_at(&mut self, point: Point, is_over_window: bool) {
+        self.pointer_moved_with_cursor(point, point, is_over_window);
+    }
+
+    /// `point` and `cursor_point` are in surface space; `is_over_window` says whether the pointer is over the pill (or
+    /// files are dragged).
+    fn pointer_moved_with_cursor(&mut self, point: Point, cursor_point: Point, is_over_window: bool) {
+        // A captured drag on a transient control goes on wherever the pointer is and never opens the notch.
+        if self.transient_pointer.is_dragging() {
+            self.open.last_move = Some(cursor_point);
+            self.route_pointer(PointerEvent::Moved(point));
+            self.flush();
+            return;
+        }
         // The shadow remains during closing but must never count as hovering the pill.
-        if !self.open.is_dragging_files && !self.pointer_is_over_window() {
+        if !is_over_window {
+            self.open.last_move = None;
             if self.open.is_open {
                 self.pointer_left();
                 self.flush();
@@ -24,9 +58,22 @@ impl Notch {
             return;
         }
         self.cancel_close();
-        self.set_open(true);
+        let has_moved = self.open.last_move.replace(cursor_point) != Some(cursor_point);
+        // Over a control the pointer counts as outside for opening, so leaving it for the rest of the pill opens anew.
+        let is_over_control = self.transient_control_at(point);
+        if has_moved && is_over_control == self.open.is_open {
+            self.set_open(!is_over_control);
+        }
         self.route_pointer(PointerEvent::Moved(point));
         self.flush();
+    }
+
+    /// Whether `point` is over a transient control of the collapsed pill (`Activity::takes_pointer`).
+    pub(super) fn transient_control_at(&self, point: Point) -> bool {
+        let viewport = self.frame();
+        self.springs.expansion.target == 0.0
+            && !viewport.is_open()
+            && self.transient_controls(&viewport).any(|(_, area)| area.contains(point))
     }
 
     pub fn pointer_pressed(&mut self, window_x: i32, window_y: i32) {
@@ -144,6 +191,10 @@ impl Notch {
         if over_window {
             return false;
         }
+        // The capture keeps a drag on a transient control going; its release decides what follows.
+        if self.transient_pointer.is_dragging() {
+            return true;
+        }
         self.pointer_left();
         self.flush();
         true
@@ -161,6 +212,7 @@ impl Notch {
         if self.springs.expansion.target == 0.0 && !viewport.is_open() {
             if let Some((source, area)) = self.banner_area(&viewport) {
                 self.leave_badge();
+                self.leave_transient();
                 let scale = self.scale;
                 match source {
                     Source::Activity(index) => self.with_activity(index, |activity, context| {
@@ -170,6 +222,13 @@ impl Notch {
                         units::page_presence_pointer(page, event, area, scale, context)
                     }),
                 }
+            } else if self.transient_pointer.is_engaged() || self.springs.activity_blend.target != 0.0 {
+                self.leave_badge();
+                // Taken out for the call, because the lazy controls borrow the whole notch.
+                let mut transient_pointer = std::mem::take(&mut self.transient_pointer);
+                let routing = transient_pointer.route(event, self.transient_controls(&viewport));
+                self.transient_pointer = transient_pointer;
+                self.apply_transient_routing(routing);
             } else {
                 // Badges draw only while no message takes over the pill and the pill is not hidden.
                 let shows_badges = self.springs.activity_blend.target == 0.0 && !self.is_hidden();
@@ -181,6 +240,7 @@ impl Notch {
             return;
         }
         self.leave_badge();
+        self.leave_transient();
         // During a swap only the arriving page takes input, at the place it is moving to.
         let Some(index) = self.expanded_index else { return };
         let frame = self.natural_page_frame(index, &viewport, 0.0);
@@ -194,6 +254,60 @@ impl Notch {
         }
     }
 
+    /// Ends a hover or a drag on a transient control, releasing the capture a drag holds; a host-made `CaptureLost`
+    /// (session reset, rescale) goes through here first, because routing it alone would keep Windows' capture.
+    pub(super) fn leave_transient(&mut self) {
+        if self.transient_pointer.is_engaged() {
+            let routing = self.transient_pointer.leave();
+            self.apply_transient_routing(routing);
+        }
+    }
+
+    /// Ends the hover or drag at once when its control stops taking input without a pointer event: the notch opened
+    /// or was suppressed, a banner took the pill, or the activity stopped showing or was switched off.
+    pub(super) fn leave_transient_if_gone(&mut self) {
+        let Some(activity_index) = self.transient_pointer.engaged_activity() else { return };
+        let viewport = self.frame();
+        let is_still_a_control = self.springs.expansion.target == 0.0
+            && !viewport.is_open()
+            && !self.is_suppressed()
+            && self.transient_controls(&viewport).any(|(index, _)| index == activity_index);
+        if !is_still_a_control {
+            self.leave_transient();
+        }
+    }
+
+    /// Whether the collapsed pill shows a transient that takes the pointer; the drop overlay steps aside for it.
+    pub(super) fn shows_pointer_control(&self) -> bool {
+        self.transient_controls(&self.frame()).next().is_some()
+    }
+
+    /// Delivers the events, then takes or releases the capture; the `WM_CAPTURECHANGED` a release sends arrives while
+    /// the notch is borrowed and is dropped, which is right because the drag already ended here.
+    fn apply_transient_routing(&mut self, routing: TransientRouting) {
+        let scale = self.scale;
+        for TransientDelivery { activity_index, event, area } in routing.deliveries.into_iter().flatten() {
+            self.with_activity(activity_index, |activity, context| {
+                units::activity_pointer(activity, event, area, scale, context)
+            });
+        }
+        match routing.capture {
+            Some(CaptureChange::Take) => {
+                unsafe { SetCapture(self.window) };
+            }
+            Some(CaptureChange::Release) => {
+                #[cfg(test)]
+                {
+                    self.transient_pointer.released_captures += 1;
+                }
+                if let Err(error) = unsafe { ReleaseCapture() } {
+                    log::debug(&format!("could not release the pointer capture: {error}"));
+                }
+            }
+            None => {}
+        }
+    }
+
     fn deliver_to_badge(&mut self, delivery: BadgeDelivery) {
         let BadgeDelivery { page_index, event, area } = delivery;
         let scale = self.scale;
@@ -202,7 +316,7 @@ impl Notch {
 
     pub(super) fn pointer_is_over_window(&self) -> bool {
         let (cursor, bounds) = self.pointer_and_window_bounds();
-        cursor.x >= bounds.left && cursor.x < bounds.right && cursor.y >= bounds.top && cursor.y < bounds.bottom
+        contains(bounds, cursor)
     }
 
     pub(super) fn pointer_and_window_bounds(&self) -> (POINT, RECT) {
@@ -223,4 +337,8 @@ impl Notch {
         let (origin_x, origin_y) = self.region_origin.get();
         Point::new((window_x + origin_x) as f32, (window_y + origin_y) as f32)
     }
+}
+
+fn contains(bounds: RECT, point: POINT) -> bool {
+    point.x >= bounds.left && point.x < bounds.right && point.y >= bounds.top && point.y < bounds.bottom
 }

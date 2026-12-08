@@ -73,9 +73,9 @@ pub(super) fn stats_page(executable: &Path, log: &Path, center_x: i32, report: &
 }
 
 /// The open window's margin past the pill's right edge, as `pill_region` builds it (`host/notch/animation.rs`):
-/// 2 px, then the 12 DIP flare and the 20 DIP shadow (10 layers of 2), each rounded up to whole pixels.
+/// 2 px, then the 16 DIP flare and the 20 DIP shadow (10 layers of 2), each rounded up to whole pixels.
 const WINDOW_MARGIN_PIXELS: i32 = 2;
-const EXPANDED_FLARE: f32 = 12.0;
+const EXPANDED_FLARE: f32 = 16.0;
 const SHADOW_SIDE: f32 = 20.0;
 /// From the pill's right edge to the pin's center, in DIP (`host/chrome.rs`, `host/pill_row.rs`): the side padding 16,
 /// the gear 16, the 4 gap and half the 13 wide pin square.
