@@ -192,7 +192,7 @@ The idle row, left to right (`idle_row` in `crates/notch/src/host/pill_row.rs`):
   window in front has stopped covering the screen for 500 ms (`WINDOW_REVEAL_DELAY_MILLISECONDS` in
   `host/notch/hiding.rs`), so switching between two maximized windows does not flash it. A screenshot overlay in front
   (`ScreenMode::Capture`) hides the notch entirely, banners included, and the pointer does not open it, whatever the
-  settings say; it comes back through the same 500 ms wait. In every mode only a transient or a banner counts as an activity: other badges and dots (Caps Lock, a countdown, the camera and microphone dots) never keep a hiding pill up, so the privacy dot is not visible while the notch is hidden. The muted speaker is no exception; only a volume, brightness or mute message shows the pill over a word while `notch.hide_windows_volume_popup` is on ([priority activities](settings-keys.md#what-the-notch-shows-over-another-window)). Music (a claiming page or the music wave) keeps the pill up under Hide when idle (`Notch::is_hidden` in `host/notch/hiding.rs`).
+  settings say; it comes back through the same 500 ms wait. In every mode only a transient or a banner counts as an activity: other badges and dots (Caps Lock, a countdown, the camera and microphone dots) never keep a hiding pill up, so the privacy dot is not visible while the notch is hidden. The muted speaker is no exception; only a volume, brightness or mute message shows the pill over a word while `notch.hide_windows_volume_popup` is on ([system HUDs](settings-keys.md#what-the-notch-shows-over-another-window)). Music (a claiming page or the music wave) keeps the pill up under Hide when idle (`Notch::is_hidden` in `host/notch/hiding.rs`).
 
 ### Where the notch sits on several monitors
 

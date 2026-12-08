@@ -20,8 +20,17 @@ Both switches are under **Settings > General > Windows popups** and are on by de
   (`crates/notch/src/host/volume_flyout.rs`).
 - A show hook on the window's own thread (`volume_flyout/hook_thread.rs`) finds the window at its first show, because it
   does not exist until the first volume or brightness change after Explorer starts. Until then the hook listens to
-  Explorer's shows; after Explorer restarts the notch looks for the new window. The hook is only a finder and a backstop
-  that empties the region again if it was lost.
+  Explorer's shows; after Explorer restarts the notch looks for the new window. The hook is a finder, a backstop
+  that empties the region again if it was lost, and a signal: at each key press the flyout answers it posts one message
+  to the notch window, so volume or brightness shows its level even at 100 % or 0 %, where the level does not change.
+- Explorer shows the flyout at the first press only, and it stays up 3 to 9 s. A further press in that time raises no
+  show, but every press, auto-repeat included, re-raises the flyout, which raises `EVENT_OBJECT_REORDER` on its thread
+  (seen with a passive probe on build 26300: one at each show, then one per press, none in 4 minutes without a press).
+  The hook on the flyout's thread therefore hears shows and reorders, and counts a show and the reorder that comes with
+  it as one press. Brightness keys were not probed.
+- The flyout does not say whether a press was volume or brightness. The notch picks one, never both, by a guess
+  explained in [host and pages](../explanation/host-and-pages.md#hiding); its limit: the first brightness press at
+  0 % or 100 % right after using volume shows the volume level instead.
 - The region is emptied before Explorer draws, so no frame of the box shows, even with quick key presses.
 - A test with the real keys on build 26300, with the region emptied, showed no box at all for volume and brightness.
 - The region is put back when the notch exits, when the switch is turned off and at the end of a Windows session. A newer
@@ -43,9 +52,14 @@ app, while the notch runs:
   `HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\<app id>` for every app listed there, the
   same value **Show notification banners** in Windows Settings > System > Notifications writes. `Enabled` and
   `ShowInActionCenter` are never touched, so notifications stay in the notification center.
+- A desktop app known by its path has an app id with `\` in it (PowerShell's is
+  `{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe`), and Windows stores it as nested
+  keys with the app's values on the deepest one. The notch walks those keys (up to 8 levels) and writes on the key that
+  holds the app's values; a key with only subkeys is a folder of such ids and is left alone. An id with `/` in it is
+  one key name.
 - Before changing anything it saves each app's previous value (or that it had none) in
   `%APPDATA%\Foldline\notification-banners.txt` (when that folder is missing at start, a legacy `%APPDATA%\notch` is copied into it first). An app whose banner was already off is left out and never changed.
-- A thread waits on `RegNotifyChangeKeyValue` for that key. An app gets its key when it shows its first notification,
+- A thread waits on `RegNotifyChangeKeyValue` for that key and every key below it. An app gets its key when it shows its first notification,
   and the notch turns its banner off then; that first banner may still show.
 - The saved values go back when the switch is turned off, when the notch quits, when Windows signs out or shuts down,
   and at the next start if the notch crashed. A value changed since (for example by turning the banner back on in

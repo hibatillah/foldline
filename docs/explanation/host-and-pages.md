@@ -85,18 +85,30 @@ The notch can step out of the way in two ways, both in `notch/hiding.rs` (`is_hi
   `notch.fullscreen`, default `hidden`) replaces Hide when idle. The words are listed in
   [settings keys](../reference/settings-keys.md#what-the-notch-shows-over-another-window). `visibility::hides_to_strip` decides what a word shows, with
   `Page::shows_live_text` marking active lyrics. `hidden` hides the window and draws nothing, so no opening by the pointer, banner or
-  message shows until the window in front changes (a priority activity aside, below); a suppressed notch keeps its full-size layout so no strip grows back
+  message shows until the window in front changes (a system HUD aside, below); a suppressed notch keeps its full-size layout so no strip grows back
   when it returns. Whatever a word leaves out hides to the strip, 3 px high with a 350 ms wait unless Hide when idle is on, so the tabs and title bar of the window
   are not caught. `visibility::migrate` writes the new keys from the retired `notch.hide_for_fullscreen`,
   `notch.show_over_maximized` and `notch.lyrics_over_maximized` at start and on a reload, never over a saved new key.
   A reload that changes a choice while such a window is in front applies at once: it hides or shows the window and
   re-lays out the pill.
-- **A pause** (`notch.paused_until`, `notch/pause.rs`) hides the notch completely and is part of `is_suppressed`, so it is asked before the screen mode, the pin and the priority activities and wins over all of them: the window is hidden, an open notch closes (a pin stays set and returns when the pause ends), the animation and hover-watch timers stop and nothing is painted. While paused the volume and brightness flyout and the notification banners belong to Windows again; a resume sets them from their settings keys. A pause is set from the tray or the settings window, and the notch clears it at every start. A timed pause ends from the host's one-shot timer, or at the first wake from sleep or unlock after its end time. The values are in [settings keys](../reference/settings-keys.md#pausing-the-notch).
-- **Priority activities** (`Activity::is_priority`: volume and brightness) override both while
-  `notch.hide_windows_volume_popup` is on, because the notch then replaces Windows' flyout. `presences.rs` notes when
-  one shows a transient level (`ShownPresences::has_priority`; the lasting muted badge does not count); `visibility::priority_shows` turns
-  that into an exception to `suppresses` and `hides_to_strip`, and `refresh_layout` shows or hides the window when it
-  changes, with the pill already at its new size. The pointer still follows the word. `Capture` is never overridden.
+- **A pause** (`notch.paused_until`, `notch/pause.rs`) hides the notch completely and is part of `is_suppressed`, so it is asked before the screen mode, the pin and the system HUDs and wins over all of them: the window is hidden, an open notch closes (a pin stays set and returns when the pause ends), the animation and hover-watch timers stop and nothing is painted. While paused the volume and brightness flyout and the notification banners belong to Windows again; a resume sets them from their settings keys. A pause is set from the tray or the settings window, and the notch clears it at every start. A timed pause ends from the host's one-shot timer, or at the first wake from sleep or unlock after its end time. The values are in [settings keys](../reference/settings-keys.md#pausing-the-notch).
+- **A system HUD** (`Activity::is_system_hud`: volume and brightness) is an activity that stands in for a Windows on-screen
+  display. Its transient level shows over any window that hides the notch (every `notch.maximized` and `notch.fullscreen`
+  word, Hide when idle), but only while `notch.hide_windows_volume_popup` is on, because the notch then replaces Windows'
+  flyout, and never over a screenshot overlay (`Capture`). A lasting muted badge does not count, and notification banners are
+  not system HUDs: they follow `notch.fullscreen` like any banner. `presences.rs` notes when one shows a transient level
+  (`ShownPresences::has_system_hud`); `visibility::system_hud_shows` turns that into an exception to `suppresses` and
+  `hides_to_strip`, and `refresh_layout` shows or hides the window when it changes, with the pill already at its new size.
+  The pointer still follows the word. Each key press the concealed flyout answers also posts `WM_FLYOUT_SHOWN` to the
+  notch window, so a system HUD shows its level even when a key cannot change it (volume up at 100 %, brightness down at
+  0 %) and no level watcher reports anything. One flyout serves volume and brightness and says neither, so
+  `notch/flyout_target.rs` sends `SystemMessage::FlyoutShown` to one shown system HUD only, a guess in this order: the
+  HUD whose level changed in the last 300 ms (an ordinary press, whose change arrives about 30 ms before the flyout);
+  else volume while a volume key reads as down at the press (`GetAsyncKeyState` on the hook thread; a key a driver
+  injects as down and up at once reads as up); else the HUD that showed last, after waiting 200 ms for a level change
+  that comes late. Brightness keys have no virtual key, so brightness at its limit is found only through the HUD shown
+  last: the first brightness press at the limit right after using volume shows volume. Volume is the system HUD whose
+  `Activity::answers_volume_keys` returns true, so the host names no activity.
 - **A pin** (`notch/pin.rs`) overrides both and every word, in every mode but `Capture`: `visibility::pin_shows` is
   the same kind of exception, because pinning is the user's explicit choice to see the notch. While pinned, no
   close path closes it (pointer leave, the close timer, a page's `request_close`, a drag that ends away) and no
@@ -183,7 +195,7 @@ The host asks every running activity for its `presence()` after each event.
   widths and a blend spring cross-fades the two.
 - A **badge** joins the group at the right edge of the idle pill (icon and text; icon only for the wave, muted and Caps Lock), ordered by `header_status_rank`, between the clock and the battery ring. While a page claims the pill, the group (muted, Caps Lock, one countdown) follows the page's line with 24 px between them.
 - A **banner** opens the pill into a card taller than the idle pill and smaller than the open notch. It has the pill to
-  itself, transients wait behind it (except a priority activity's level, which brings an activity's banner down at once through `Activity::dismiss_banner`; the banner does not come back, and a page's banner is not dismissed), and while it shows, pointing at the notch holds it instead of opening the notch.
+  itself, transients wait behind it (except a system HUD's level, which brings an activity's banner down at once through `Activity::dismiss_banner`; the banner does not come back, and a page's banner is not dismissed), and while it shows, pointing at the notch holds it instead of opening the notch.
   Pointer input on a collapsed notch goes to the banner (`Activity::on_pointer`, `Page::on_presence_pointer`, in
   the rect it draws into), never to the page that would open, so its buttons are real hit targets. Without a banner,
   a page's badge gets the pointer over its own rect (`Page::on_presence_pointer`, `host/notch/badge_pointer.rs`); the

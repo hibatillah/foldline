@@ -30,7 +30,7 @@ the marks of what is going on, then the battery ring, then the camera and microp
 - **Everything slides, nothing snaps.** Every item has its own spring (`host/notch/row_motion.rs`), so an item that joins
   or leaves, or a dot that flickers, moves its neighbours visibly and the user can tell what changed. The springs settle
   and stop, so the pill costs no CPU at rest.
-- **A window that comes back for a priority activity shows at its final size without animating.** Volume or brightness
+- **A window that comes back for a system HUD shows at its final size without animating.** Volume or brightness
   over a window that hides the notch brings the window back already at the level's size (`refresh_layout` in
   `host/notch/layout.rs` snaps the layout springs), so the user sees the level at once instead of the old pill morphing.
 - **A page switch is a quick swap, never a slide of two pages.** The leaving page fades out in about 110 ms while it
@@ -289,8 +289,8 @@ The page is off until added and has no collapsed state; it reads Windows only wh
 
 ## Calendar page
 
-- **The left column is 182 px wide and the events are 16 px after it; both end on the bottom of the page.** The page is
-  168 px high (the events viewport), or 170 px for a month of six rows. With `calendar.view` set to `week` the left
+- **The left column is 182 px wide and the events are 16 px after it; the left column starts at the top of the page and the events list fills the page height from the bottom.** The page is
+  as high as the month grid, 130, 150 or 170 px for a month of four, five or six rows, so nothing is left under the last row of dates; the events list fills that height and the notch height follows the month. With `calendar.view` set to `week` the left
   column holds only the current Monday-to-Sunday row (the same cells, a day of another month keeps its date) and the page
   is 86 px high like the other pages (`DEFAULT_CONTENT_HEIGHT`): the viewport shows two cards and part of a third, and the list scrolls for more.
 - **The month is the month name (20 px Medium) and the year (12 px, `#9a9aa6`, on the month's baseline: its line ends 1 px
@@ -300,9 +300,9 @@ The page is off until added and has no collapsed state; it reads Windows only wh
   solid `#2f81f7` circle with a white number (Medium; the design asks for 600, which is not bundled); a selected day
   is a `#4dabf7` circle at 28 %, and when it is today only the solid circle shows. There are no event dots, and the
   hovered day gets a white 6 % circle.
-- **The events are a 168 px viewport of 34 px cards, 5 px apart,** radius 8, `#17171c` with a 1 px `#26262d` border, the
+- **The events are a viewport as high as the page (130, 150 or 170 px in the month view) of 34 px cards, 5 px apart,** radius 8, `#17171c` with a 1 px `#26262d` border, the
   start time (12 px, `#9a9aa6`, "All day" for an all-day event) in a 52 px column, then the title (13 px). Cards start at
-  the top of the viewport. Four cards fit; with more, the fifth shows by 12 px, and the list scrolls with the
+  the top of the viewport and the list is cut at the bottom of the page: a card that does not fit shows by what is left of the height, and the list scrolls with the
   wheel (one card a notch), a swipe or a drag, with no scrollbar and no "+N more". Picking a day shows its list from the top.
   A past event of today leaves the list; another day lists its events as planned. There is no "Join" button.
 - **Done for today** is a check icon, "Done for today" (13 px Medium) and "No more events" in one centered row; **an empty
